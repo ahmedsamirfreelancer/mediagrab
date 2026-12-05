@@ -67,6 +67,14 @@ function svgIcon(name, size) {
 function setLabel(el, label) {
   const str = String(label == null ? '' : label);
   el.dataset.mgLabel = str;
+  // RTL: «التالي» carries its arrow after the word, pointing out to the left.
+  if (str.endsWith(' ⬅')) {
+    el.textContent = str.slice(0, -2);
+    const icon = svgIcon('arrow-left');
+    icon.style.cssText += 'margin-inline:6px 0;';
+    el.appendChild(icon);
+    return el;
+  }
   const m = str.match(/^(\S+)\s+([\s\S]*)$/);
   const name = m && GLYPH[m[1]];
   if (!name) { el.textContent = str; return el; }

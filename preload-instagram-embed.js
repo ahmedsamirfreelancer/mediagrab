@@ -321,8 +321,8 @@ initEmbed({
 
   // Prev/next walk the grid's reels even after a full page navigation.
   buttons({ mkBtn }) {
-    const prev = mkBtn('⬅ السابق', 'الريل اللي قبله', '#1f2c4a', () => navReel(-1));
-    const next = mkBtn('التالي ➡', 'الريل اللي بعده', '#1f2c4a', () => navReel(1));
+    const prev = mkBtn('➡ السابق', 'الريل اللي قبله', '#1f2c4a', () => navReel(-1));
+    const next = mkBtn('التالي ⬅', 'الريل اللي بعده', '#1f2c4a', () => navReel(1));
     prev.id = 'mg-prev-btn';
     next.id = 'mg-next-btn';
     prev.style.display = next.style.display = 'none';

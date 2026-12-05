@@ -59,6 +59,9 @@ jobs:
           # had 404'd and the script was swallowing the failure.
           key: mediagrab-binaries-${{ runner.os }}-2026-08b
 
+      - name: RTL arrows check
+        run: node scripts/check-rtl-arrows.js
+
       - name: Install dependencies
         # Using `npm install` (not `npm ci`) so the workflow regenerates the
         # lock file when we add deps without running install locally.
