@@ -46,6 +46,7 @@ public class DownloaderPlugin extends Plugin {
     private static volatile boolean initialized = false;
     private static DownloaderPlugin self;
     private static final AtomicLong counter = new AtomicLong(1);
+    private volatile java.util.concurrent.Future<?> updateFuture;
     private final ExecutorService executor = Executors.newCachedThreadPool();
 
     @Override
@@ -73,6 +74,48 @@ public class DownloaderPlugin extends Plugin {
         YoutubeDL.getInstance().init(getContext().getApplicationContext());
         FFmpeg.getInstance().init(getContext().getApplicationContext());
         initialized = true;
+        // The yt-dlp bundled in the APK ages fast and sites change weekly, so
+        // refresh it in the background on every launch (nightly channel: site fixes land there first).
+        updateFuture = executor.submit(() -> {
+            try {
+                YoutubeDL.getInstance().updateYoutubeDL(getContext().getApplicationContext(), YoutubeDL.UpdateChannel._NIGHTLY);
+            } catch (Exception e) {
+                android.util.Log.w("MediaGrab", "yt-dlp update failed: " + e.getMessage());
+            }
+        });
+    }
+
+    // ── Open a finished download in the viewer / the Downloads app ──
+    @PluginMethod
+    public void openFile(final PluginCall call) {
+        String path = call.getString("path", "");
+        try {
+            Uri uri = path.startsWith("content:") ? Uri.parse(path) : Uri.fromFile(new File(path));
+            Intent i = new Intent(Intent.ACTION_VIEW);
+            String type = path.startsWith("content:") ? getContext().getContentResolver().getType(uri) : mimeFor(path);
+            i.setDataAndType(uri, type != null ? type : "*/*");
+            i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(i);
+            JSObject ret = new JSObject();
+            ret.put("success", true);
+            call.resolve(ret);
+        } catch (Exception e) {
+            call.reject("open failed: " + e.getMessage());
+        }
+    }
+
+    @PluginMethod
+    public void openDownloads(final PluginCall call) {
+        try {
+            Intent i = new Intent(android.app.DownloadManager.ACTION_VIEW_DOWNLOADS);
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(i);
+            JSObject ret = new JSObject();
+            ret.put("success", true);
+            call.resolve(ret);
+        } catch (Exception e) {
+            call.reject("open failed: " + e.getMessage());
+        }
     }
 
     // ── Open the embedded browser (the "pop-up") ───────────────────
@@ -102,6 +145,8 @@ public class DownloaderPlugin extends Plugin {
         }
         executor.execute(() -> {
             try {
+                // a download racing the first-launch yt-dlp update would use the stale bundled one
+                try { if (updateFuture != null) updateFuture.get(25, java.util.concurrent.TimeUnit.SECONDS); } catch (Exception ignored) { }
                 doDownload(id, url.trim(), audioOnly);
                 JSObject ret = new JSObject();
                 ret.put("ok", true);
@@ -186,6 +231,8 @@ public class DownloaderPlugin extends Plugin {
     }
 
     private void notifyError(String id, Exception e) {
+        String m = e.getMessage() == null ? "" : e.getMessage();
+        for (String line : m.split("\n")) { if (line.startsWith("ERROR")) android.util.Log.e("MediaGrab", line); }
         JSObject err = new JSObject();
         err.put("id", id);
         err.put("error", e.getMessage() == null ? "download failed" : e.getMessage());

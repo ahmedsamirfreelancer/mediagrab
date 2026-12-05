@@ -217,7 +217,11 @@
     image: { reverseSearch: noop },
     app: { version: function () { return Promise.resolve(''); }, checkForUpdate: noop, updateState: noop, installUpdate: noop, onUpdateStatus: function () {} },
     ytdlp: { check: noop, update: noop },
-    shell: { showItemInFolder: noop, openPath: noop },
+    shell: {
+      // MediaStore URIs in, system viewer / Downloads app out.
+      showItemInFolder: function () { return Downloader.openDownloads().then(function () { return { success: true }; }, function () { return { success: false }; }); },
+      openPath: function (p) { return Downloader.openFile({ path: p }).then(function () { return { success: true }; }, function () { return { success: false }; }); },
+    },
   };
 
   function wireUI() {
@@ -225,6 +229,17 @@
     var cs = document.getElementById('connection-status');
     if (cs) cs.style.display = 'none';
   }
+
+  // Share ⇒ MediaGrab: MainActivity calls this with the shared link.
+  window.mgShare = function (text) {
+    var input = document.getElementById('main-input');
+    var go = document.getElementById('go-btn');
+    if (!input || !go) { setTimeout(function () { window.mgShare(text); }, 300); return; }
+    input.value = text;
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    setTimeout(function () { go.click(); }, 400);
+  };
+  if (window.__mgShared) window.mgShare(window.__mgShared);
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', wireUI);

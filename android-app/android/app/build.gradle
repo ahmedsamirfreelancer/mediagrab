@@ -17,7 +17,7 @@ android {
             // youtubedl-android ships python + yt-dlp + ffmpeg per ABI, and each
             // one costs ~50MB in the APK. armeabi-v7a is included so 32-bit
             // phones still install; every device sold since ~2017 uses arm64.
-            abiFilters 'arm64-v8a', 'armeabi-v7a'
+            if (project.hasProperty('mgX86')) { abiFilters 'x86_64' } else { abiFilters 'arm64-v8a', 'armeabi-v7a' }  // -PmgX86 = emulator-only test build
         }
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
