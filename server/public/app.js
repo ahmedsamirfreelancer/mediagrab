@@ -1473,53 +1473,76 @@
   /* ─── Reverse image search ────────────────────────────────────────────────
    * Paste a product screenshot → Google Lens opens in the real browser, where
    * the product's English name can be read and searched back here. */
+  // One step: drop, paste, pick or link a picture → Chrome opens on the results.
   function bindReverseImageSearch() {
+    const modal = $('#lens-modal');
+    const fileInput = $('#lens-file');
+    const close = () => modal.classList.add('hidden');
+
+    // Phone photos are huge: Lens only needs about 1200px.
+    async function shrink(blob) {
+      const bmp = await createImageBitmap(blob);
+      const k = Math.min(1, 1200 / Math.max(bmp.width, bmp.height));
+      const c = document.createElement('canvas');
+      c.width = Math.round(bmp.width * k);
+      c.height = Math.round(bmp.height * k);
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, c.width, c.height);
+      ctx.drawImage(bmp, 0, 0, c.width, c.height);
+      return new Promise((resolve) => c.toBlob(resolve, 'image/jpeg', 0.9));
+    }
+
     async function search(blob) {
-      if (!(window.electronAPI && window.electronAPI.image)) {
-        return toast('البحث بالصورة في تطبيق سطح المكتب بس', 'warning');
-      }
-      if (!blob || !blob.size) return toast('مفيش صورة. انسخ صورة المنتج الأول', 'warning');
-      toast('بنفتح جوجل Lens في كروم…', 'info', 6000);
+      const api = window.electronAPI && window.electronAPI.image;
+      if (!api) return toast('البحث بالصورة في تطبيق سطح المكتب بس', 'warning');
       try {
-        const bytes = new Uint8Array(await blob.arrayBuffer());
-        const r = await window.electronAPI.image.reverseSearch(bytes, blob.type || 'image/png');
-        if (r && r.success) {
-          toast('الصورة اتنسخت — الصق الصورة (Ctrl+V) في صفحة جوجل اللي فتحت', 'success', 9000);
-        } else {
-          toast('مقدرناش نبحث بالصورة — جرّب تاني', 'error');
-        }
-      } catch {
-        toast('مقدرناش نقرا الصورة من الحافظة', 'error');
+        const jpg = await shrink(blob);
+        const r = await api.reverseSearch(new Uint8Array(await jpg.arrayBuffer()), jpg.type);
+        if (!r || !r.success) return toast('مقدرناش نفتح البحث — جرّب تاني', 'error');
+        close();
+        toast('النتايج بتفتح في كروم', 'success');
+      } catch (e) {
+        console.warn('[ui] lens', e);
+        toast('الملف ده مش صورة نقدر نقراها', 'error');
       }
     }
 
+    function searchLink(link) {
+      const url = link.trim();
+      if (!/^https?:\/\//i.test(url)) return toast('الصق لينك صورة يبدأ بـ https', 'warning');
+      window.open('https://lens.google.com/uploadbyurl?url=' + encodeURIComponent(url));
+      $('#lens-url').value = '';
+      close();
+    }
+
+    const imageIn = (list) => [...(list || [])].find((x) => x.type && x.type.startsWith('image/'));
+
     document.addEventListener('paste', (e) => {
-      const items = e.clipboardData && e.clipboardData.items;
-      if (!items) return;
-      for (const it of items) {
-        if (it.type && it.type.startsWith('image/')) {
-          const blob = it.getAsFile();
-          if (blob) { e.preventDefault(); search(blob); return; }
-        }
-      }
-      // No image → let the normal text paste go through untouched.
+      const item = imageIn(e.clipboardData && e.clipboardData.items);
+      if (!item) return; // normal text paste goes through untouched
+      e.preventDefault();
+      search(item.getAsFile());
+    });
+    document.addEventListener('dragover', (e) => e.preventDefault());
+    document.addEventListener('drop', (e) => {
+      e.preventDefault();
+      const file = imageIn(e.dataTransfer.files);
+      if (file) return search(file);
+      const link = e.dataTransfer.getData('text/uri-list');
+      if (link && !modal.classList.contains('hidden')) searchLink(link);
     });
 
-    if (!dom.imgSearchBtn) return;
-    dom.imgSearchBtn.addEventListener('click', async () => {
-      if (!(navigator.clipboard && navigator.clipboard.read)) {
-        return toast('انسخ صورة المنتج وبعدين اضغط Ctrl+V', 'info');
-      }
-      try {
-        for (const it of await navigator.clipboard.read()) {
-          const type = it.types.find((t) => t.startsWith('image/'));
-          if (type) { search(await it.getType(type)); return; }
-        }
-        toast('مفيش صورة في الحافظة. انسخ صورة المنتج (أو استخدم Ctrl+V)', 'warning');
-      } catch {
-        toast('انسخ صورة المنتج وبعدين اضغط Ctrl+V في أي مكان', 'info');
-      }
+    dom.imgSearchBtn.addEventListener('click', () => modal.classList.remove('hidden'));
+    $('#lens-close').addEventListener('click', close);
+    modal.addEventListener('click', (e) => { if (e.target === modal) close(); });
+    $('#lens-drop').addEventListener('click', () => fileInput.click());
+    fileInput.addEventListener('change', () => {
+      if (fileInput.files[0]) search(fileInput.files[0]);
+      fileInput.value = '';
     });
+    $('#lens-go').addEventListener('click', () => searchLink($('#lens-url').value));
+    $('#lens-url').addEventListener('keydown', (e) => { if (e.key === 'Enter') searchLink(e.target.value); });
   }
 
   // ─── Utils ──────────────────────────────────────────

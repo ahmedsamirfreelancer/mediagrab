@@ -166,6 +166,28 @@
   </div>
 
 
+  <!-- Image search: any way of giving the picture searches right away -->
+  <div id="lens-modal" class="modal-overlay hidden">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>بحث بصورة</h2>
+        <button class="modal-close" id="lens-close" type="button"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
+      </div>
+      <div class="modal-body">
+        <button class="drop-zone" id="lens-drop" type="button">
+          <svg class="i" aria-hidden="true"><use href="#i-image"/></svg>
+          <b>اسحب الصورة هنا أو الصقها <bdi dir="ltr">Ctrl+V</bdi></b>
+          <span>أو دوس عشان تختار ملف</span>
+        </button>
+        <input type="file" id="lens-file" accept="image/*" hidden>
+        <div class="input-row">
+          <input type="text" id="lens-url" placeholder="أو الصق لينك الصورة" spellcheck="false">
+          <button class="btn btn-primary" id="lens-go" type="button">ابحث</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- App Container: one navy side menu (bottom bar on phones) + the page -->
   <div class="app">
     <aside class="side">
@@ -177,7 +199,7 @@
         <button class="nav-item active" id="home-btn" type="button"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span>التحميل</span></button>
         <button class="nav-item" id="adlib-menu-btn" type="button"><svg class="i" aria-hidden="true"><use href="#i-megaphone"/></svg><span>مكتبة الإعلانات</span></button>
         <button class="nav-item" id="batch-btn" type="button"><svg class="i" aria-hidden="true"><use href="#i-list"/></svg><span>دفعة روابط</span></button>
-        <button class="nav-item" id="img-search-btn" type="button" title="انسخ صورة المنتج الأول (أو Ctrl+V)"><svg class="i" aria-hidden="true"><use href="#i-image"/></svg><span>بحث بصورة</span></button>
+        <button class="nav-item" id="img-search-btn" type="button"><svg class="i" aria-hidden="true"><use href="#i-image"/></svg><span>بحث بصورة</span></button>
       </nav>
       <div class="nav nav-foot">
         <button class="nav-item" id="settings-btn" type="button"><svg class="i" aria-hidden="true"><use href="#i-settings"/></svg><span>الإعدادات</span></button>
