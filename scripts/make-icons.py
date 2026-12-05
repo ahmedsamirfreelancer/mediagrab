@@ -53,4 +53,15 @@ for dens, sz in (('mdpi', 48), ('hdpi', 72), ('xhdpi', 96), ('xxhdpi', 144), ('x
     rm.paste(full.resize((sz, sz), Image.LANCZOS), (0, 0), mm); rm.save(out(d + 'ic_launcher_round.png'))
     fsz = int(sz * 108 / 48)
     fg.resize((fsz, fsz), Image.LANCZOS).save(out(d + 'ic_launcher_foreground.png'))
+# adaptive-icon foreground + splash screens (same tile, same blue)
+import glob
+RES = os.path.join(ROOT, 'android-app/android/app/src/main/res')
+fg.resize((432, 432), Image.LANCZOS).save(os.path.join(RES, 'drawable-v24/ic_launcher_foreground.png'))
+for p in glob.glob(os.path.join(RES, 'drawable*/splash.png')):
+    w, h = Image.open(p).size
+    side = min(w, h) // 4
+    im = Image.new('RGB', (w, h), (250, 250, 248))
+    m = full.resize((side, side), Image.LANCZOS)
+    im.paste(m, ((w - side) // 2, (h - side) // 2), m)
+    im.save(p)
 print('ok')

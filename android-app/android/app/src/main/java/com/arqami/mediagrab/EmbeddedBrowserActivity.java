@@ -43,7 +43,7 @@ public class EmbeddedBrowserActivity extends Activity {
 
         LinearLayout bar = new LinearLayout(this);
         bar.setOrientation(LinearLayout.HORIZONTAL);
-        bar.setBackgroundColor(Color.parseColor("#15131f"));
+        bar.setBackgroundColor(Color.parseColor("#1f2c4a"));
         bar.setPadding(24, 18, 24, 18);
         bar.setGravity(Gravity.CENTER_VERTICAL);
 
@@ -112,10 +112,10 @@ public class EmbeddedBrowserActivity extends Activity {
         + "function dl(u,t){try{MGNative.download(u,t||document.title);}catch(e){}}"
         + "var b=document.createElement('div');"
         + "b.textContent='\\u2B07 \\u062A\\u062D\\u0645\\u064A\\u0644 \\u0627\\u0644\\u0641\\u064A\\u062F\\u064A\\u0648 \\u0627\\u0644\\u062D\\u0627\\u0644\\u064A';"
-        + "b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:20px;z-index:2147483647;background:#7c3aed;color:#fff;padding:14px 22px;border-radius:30px;font:600 16px sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.45);';"
+        + "b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:20px;z-index:2147483647;background:#2257c4;color:#fff;padding:14px 22px;border-radius:30px;font:600 16px sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.45);';"
         + "b.onclick=function(){dl(location.href,document.title);};"
         + "document.body.appendChild(b);"
-        + "function add(){var as=document.querySelectorAll('a[href]');for(var i=0;i<as.length;i++){var a=as[i];if(a.__mg)continue;var h=a.href||'';if(/\\/video\\/|\\/reel\\/|\\/reels\\/|\\/p\\/|\\/pin\\/|watch\\?v=|\\/watch\\//.test(h)){a.__mg=1;var x=document.createElement('button');x.textContent='\\u2B07';x.style.cssText='position:absolute;top:6px;right:6px;z-index:2147483647;background:#7c3aed;color:#fff;border:none;border-radius:50%;width:34px;height:34px;font-size:15px;cursor:pointer;';(function(href,lbl){x.onclick=function(e){e.preventDefault();e.stopPropagation();dl(href,lbl);return false;};})(h,a.textContent);try{a.style.position='relative';a.appendChild(x);}catch(e){}}}}"
+        + "function add(){var as=document.querySelectorAll('a[href]');for(var i=0;i<as.length;i++){var a=as[i];if(a.__mg)continue;var h=a.href||'';if(/\\/video\\/|\\/reel\\/|\\/reels\\/|\\/p\\/|\\/pin\\/|watch\\?v=|\\/watch\\//.test(h)){a.__mg=1;var x=document.createElement('button');x.textContent='\\u2B07';x.style.cssText='position:absolute;top:6px;right:6px;z-index:2147483647;background:#2257c4;color:#fff;border:none;border-radius:50%;width:34px;height:34px;font-size:15px;cursor:pointer;';(function(href,lbl){x.onclick=function(e){e.preventDefault();e.stopPropagation();dl(href,lbl);return false;};})(h,a.textContent);try{a.style.position='relative';a.appendChild(x);}catch(e){}}}}"
         + "add();setInterval(add,1500);"
         + "})();";
 }
