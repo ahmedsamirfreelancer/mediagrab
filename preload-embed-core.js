@@ -158,6 +158,7 @@ module.exports = function initEmbed(rules) {
     if ($('.' + BTN_CLASS + '[data-vid="' + CSS.escape(id) + '"]')) return;
     const el = card.el;
     if (getComputedStyle(el).position === 'static') el.style.position = 'relative';
+    el.style.isolation = 'isolate'; // our z-index stays inside the post, under sticky headers
 
     const btn = document.createElement('button');
     btn.className = BTN_CLASS;
@@ -207,7 +208,7 @@ module.exports = function initEmbed(rules) {
     s.textContent =
       '.mg-sel{display:none!important;}' +
       'html.mg-selecting .mg-sel{display:inline-block!important;}' +
-      '.mg-hide-btns .mg-dl-btn,.mg-hide-btns .mg-sel{display:none!important;}' + CSS;
+      '.mg-hide-btns .mg-dl-btn,.mg-hide-btns .mg-sel{display:none!important;}' + BAR_CSS;
     (document.head || document.documentElement).appendChild(s);
   }
 
@@ -284,7 +285,7 @@ module.exports = function initEmbed(rules) {
 
   // Colours live in variables on the bar: light by default, `.mg-dark` flips them
   // to follow the app's own theme (see syncTheme).
-  const CSS = [
+  const BAR_CSS = [
     '#mg-toolbar{--bg:#ffffff;--fg:#1c1b19;--sub:#46433e;--hov:#f5f4f0;--chip:#f4f3ef;',
     '--line:#ebe9e4;--pop:#ffffff;--inp:#ffffff;--inl:#d6d3cc;--cnt:#2257c4;--shadow:rgba(28,27,25,.12);',
     '--grad:#2257c4;--on:#ffffff;--glow:rgba(34,87,196,.4);--sel:rgba(34,87,196,.12);}',
