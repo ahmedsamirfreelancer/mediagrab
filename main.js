@@ -1,4 +1,4 @@
-﻿const { app, BrowserWindow, dialog, shell, Menu, ipcMain, session } = require('electron');
+const { app, BrowserWindow, dialog, shell, Menu, ipcMain, session } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const { fork } = require('child_process');
@@ -102,7 +102,7 @@ function createMainWindow() {
     width: 1400,
     height: 900,
     title: 'MediaGrab',
-    backgroundColor: '#0f0f0f',
+    backgroundColor: '#fafaf8',
     autoHideMenuBar: true,
     webPreferences: {
       contextIsolation: true,

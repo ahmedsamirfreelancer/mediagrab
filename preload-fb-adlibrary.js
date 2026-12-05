@@ -251,7 +251,7 @@ const { setLabel } = require('./preload-icons.js');
     const dl = document.createElement('button');
     dl.className = 'mg-card-dl';
     dl.setAttribute('data-adid', id);
-    dl.style.cssText = chip(downloadedSet.has(String(id)) ? '#16a34a' : '#7c3aed');
+    dl.style.cssText = chip(downloadedSet.has(String(id)) ? '#16a34a' : '#2257c4');
     setLabel(dl, downloadedSet.has(String(id)) ? '✓ اتحمّل' : '⬇ تحميل');
     dl.title = 'حمّل إبداع الإعلان (صورة/فيديو)';
     dl.addEventListener('click', (e) => {
@@ -262,7 +262,7 @@ const { setLabel } = require('./preload-icons.js');
     bar.appendChild(dl);
 
     const txt = document.createElement('button');
-    txt.style.cssText = chip('#0ea5e9');
+    txt.style.cssText = chip('#2257c4');
     setLabel(txt, '📋 نص');
     txt.title = 'انسخ نص الإعلان';
     txt.addEventListener('click', (e) => {
@@ -273,7 +273,7 @@ const { setLabel } = require('./preload-icons.js');
     bar.appendChild(txt);
 
     const adBtn = document.createElement('button');
-    adBtn.style.cssText = chip('#db2777');
+    adBtn.style.cssText = chip('#1f2c4a');
     setLabel(adBtn, '🔎 إعلان');
     adBtn.title = 'افتح الإعلان نفسه في المتصفح (تشوف تفاصيله)';
     adBtn.addEventListener('click', (e) => {
@@ -284,7 +284,7 @@ const { setLabel } = require('./preload-icons.js');
     bar.appendChild(adBtn);
 
     const link = document.createElement('button');
-    link.style.cssText = chip('#0891b2');
+    link.style.cssText = chip('#1f2c4a');
     setLabel(link, '🔗 لاند');
     link.title = 'انسخ رابط صفحة الهبوط (الموقع)';
     link.addEventListener('click', (e) => {
@@ -296,7 +296,7 @@ const { setLabel } = require('./preload-icons.js');
     bar.appendChild(link);
 
     const openLand = document.createElement('button');
-    openLand.style.cssText = chip('#0d9488');
+    openLand.style.cssText = chip('#1f2c4a');
     setLabel(openLand, '🌐 افتح');
     openLand.title = 'افتح موقع الهبوط في المتصفح (كروم)';
     openLand.addEventListener('click', (e) => {
@@ -308,7 +308,7 @@ const { setLabel } = require('./preload-icons.js');
     bar.appendChild(openLand);
 
     const page = document.createElement('button');
-    page.style.cssText = chip('#9333ea');
+    page.style.cssText = chip('#2257c4');
     setLabel(page, '📑 الصفحة');
     page.title = 'كل إعلانات نفس الصفحة';
     page.addEventListener('click', (e) => {
@@ -323,7 +323,7 @@ const { setLabel } = require('./preload-icons.js');
     cb.type = 'checkbox';
     cb.className = 'mg-card-sel';
     cb.setAttribute('data-adid', id);
-    cb.style.cssText = 'position:absolute;top:8px;right:8px;z-index:60;width:22px;height:22px;cursor:pointer;accent-color:#9333ea;display:none;';
+    cb.style.cssText = 'position:absolute;top:8px;right:8px;z-index:60;width:22px;height:22px;cursor:pointer;accent-color:#2257c4;display:none;';
     cb.addEventListener('click', (e) => e.stopPropagation(), true);
     cb.addEventListener('change', updateSelCount);
     card.appendChild(cb);
@@ -392,7 +392,7 @@ const { setLabel } = require('./preload-icons.js');
   async function resetMarks() {
     try { await ipcRenderer.invoke('embed:clearDownloaded'); } catch {}
     downloadedSet = new Set();
-    for (const dl of document.querySelectorAll('.mg-card-dl[data-adid]')) { setLabel(dl, '⬇ تحميل'); dl.style.background = '#7c3aed'; }
+    for (const dl of document.querySelectorAll('.mg-card-dl[data-adid]')) { setLabel(dl, '⬇ تحميل'); dl.style.background = '#2257c4'; }
   }
 
   // Force a stable font on our own toolbar + buttons so Facebook's page CSS
@@ -417,35 +417,35 @@ const { setLabel } = require('./preload-icons.js');
 
     const bar = document.createElement('div');
     bar.id = 'mg-toolbar';
-    bar.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:2147483647;background:#15131f;color:#fff;display:flex;align-items:center;gap:8px;padding:10px 16px;font-size:13px;box-shadow:0 2px 16px rgba(0,0,0,.7);direction:rtl;border-bottom:1px solid #2a2740;flex-wrap:wrap;';
+    bar.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:2147483647;background:#1f2c4a;color:#fff;display:flex;align-items:center;gap:8px;padding:10px 16px;font-size:13px;box-shadow:0 2px 16px rgba(0,0,0,.7);direction:rtl;border-bottom:1px solid #2a2740;flex-wrap:wrap;';
 
     const brand = document.createElement('strong');
     brand.textContent = 'MediaGrab · مكتبة الإعلانات';
-    brand.style.cssText = 'color:#a855f7;font-size:15px;white-space:nowrap;margin-left:6px;';
+    brand.style.cssText = 'color:#8fb3f5;font-size:15px;white-space:nowrap;margin-left:6px;';
     bar.appendChild(brand);
 
     const dlAll = document.createElement('button');
     setLabel(dlAll, '⬇ حمّل كل الظاهر');
-    dlAll.style.cssText = btnStyle('#7c3aed');
+    dlAll.style.cssText = btnStyle('#2257c4');
     dlAll.addEventListener('click', downloadAllVisible);
     bar.appendChild(dlAll);
 
     const selToggle = document.createElement('button');
     setLabel(selToggle, '☑ تحديد');
-    selToggle.style.cssText = btnStyle('#0ea5e9');
+    selToggle.style.cssText = btnStyle('#2257c4');
     bar.appendChild(selToggle);
 
     const selBtn = document.createElement('button');
     selBtn.id = 'mg-sel-btn';
     setLabel(selBtn, '⬇ حمّل المحدد (0)');
-    selBtn.style.cssText = btnStyle('#9333ea') + 'display:none;';
+    selBtn.style.cssText = btnStyle('#2257c4') + 'display:none;';
     selBtn.addEventListener('click', downloadSelected);
     bar.appendChild(selBtn);
 
     selToggle.addEventListener('click', () => {
       const on = document.documentElement.classList.toggle('mg-selecting');
       setLabel(selToggle, on ? '✓ خلّصت تحديد' : '☑ تحديد');
-      selToggle.style.background = on ? '#0369a1' : '#0ea5e9';
+      selToggle.style.background = on ? '#1f4b99' : '#2257c4';
       selBtn.style.display = on ? '' : 'none';
       for (const cb of document.querySelectorAll('.mg-card-sel')) cb.style.display = on ? 'block' : 'none';
       if (!on) { for (const cb of document.querySelectorAll('.mg-card-sel:checked')) cb.checked = false; updateSelCount(); }
@@ -453,7 +453,7 @@ const { setLabel } = require('./preload-icons.js');
 
     const reset = document.createElement('button');
     setLabel(reset, '↺ صفّر');
-    reset.style.cssText = btnStyle('#374151');
+    reset.style.cssText = btnStyle('#46433e');
     reset.addEventListener('click', resetMarks);
     bar.appendChild(reset);
 
@@ -471,7 +471,7 @@ const { setLabel } = require('./preload-icons.js');
 
     const openBtn = document.createElement('button');
     setLabel(openBtn, '📂 فتح المجلد');
-    openBtn.style.cssText = btnStyle('#2563eb');
+    openBtn.style.cssText = btnStyle('#2257c4');
     openBtn.addEventListener('click', () => { ipcRenderer.invoke('embed:openFolder', currentFolder()); });
     bar.appendChild(openBtn);
 

@@ -1,4 +1,4 @@
-﻿/**
+/**
  * MediaGrab — Client
  *
  * The app is a launcher and a download queue, nothing else. It never renders
@@ -49,15 +49,13 @@
     subfolderInput: $('#subfolder-input'),
     folderPath: $('#folder-path'),
     launcher: $('#launcher'),
-    menuBtn: $('#menu-btn'),
-    menu: $('#menu'),
+    homeBtn: $('#home-btn'),
     folderChip: $('#folder-chip'),
     folderChipName: $('#folder-chip-name'),
     adlibMenuBtn: $('#adlib-menu-btn'),
     folderPop: $('#folder-pop'),
     folderList: $('#folder-list'),
     folderSuggest: $('#folder-suggest'),
-    adlibBackBtn: $('#adlib-back-btn'),
     adlibSection: $('#adlib-section'),
     queueList: $('#queue-list'),
     queueCount: $('#queue-count'),
@@ -489,7 +487,7 @@
     dom.launchHint.textContent = !text ? ''
       : willDownload ? `لينك فيديو من ${platformName(key)} — هينزّل على طول`
         : link ? `هنفتح الصفحة دي في شباك ${platformName(key)} وعليها أزرار تحميل`
-          : (key === 'youtube' && state.env.platform !== 'android' ? 'هنبحث في يوتيوب ونعرضلك الفيديوهات الطويلة هنا' : `هنبحث في ${platformName(key)} — دوس على أي شارة تحت عشان تغيّر الموقع`);
+          : (key === 'youtube' && state.env.platform !== 'android' ? 'هنبحث في يوتيوب ونعرضلك الفيديوهات الطويلة هنا' : `هنبحث في ${platformName(key)} — دوس على أي موقع تحت عشان تغيّره`);
   }
 
   /* ─── «بينزّل في» quick picker ────────────────────────────────────────────
@@ -540,7 +538,6 @@
     dom.folderPop.classList.toggle('hidden', !show);
     dom.folderChip.setAttribute('aria-expanded', String(show));
     if (!show) return;
-    if (dom.menu) toggleMenu(false);
     dom.subfolderInput.value = '';
     // A product name already typed in the box is offered, never forced.
     const text = (dom.mainInput.value || '').trim();
@@ -619,13 +616,10 @@
   function showAdLib(on) {
     if (dom.launcher) dom.launcher.style.display = on ? 'none' : '';
     if (dom.adlibSection) dom.adlibSection.style.display = on ? '' : 'none';
+    dom.adlibMenuBtn.classList.toggle('active', on);
+    dom.homeBtn.classList.toggle('active', !on);
+    for (const id of ['queue-section', 'yt-results']) document.getElementById(id).classList.toggle('off', on);
     if (on) refreshFacebookLoginStatus();
-  }
-
-  function toggleMenu(open) {
-    const show = open === undefined ? dom.menu.classList.contains('hidden') : open;
-    dom.menu.classList.toggle('hidden', !show);
-    dom.menuBtn.setAttribute('aria-expanded', String(show));
   }
 
   /* ─── What the popups send back ───────────────────────────────────────────
@@ -959,15 +953,15 @@
       const { loggedIn, cookiesFile } = await window.electronAPI.instagram.status();
       if (loggedIn) {
         statusEl.textContent = 'مسجّل ✓';
-        if (loginBtn) loginBtn.textContent = 'إعادة تسجيل دخول';
+        if (loginBtn) loginBtn.textContent = 'سجّل من جديد';
         if (logoutBtn) logoutBtn.style.display = '';
       } else if (cookiesFile) {
         statusEl.textContent = 'مسجّل ✓';
-        if (loginBtn) loginBtn.textContent = 'تسجيل دخول Instagram';
+        if (loginBtn) loginBtn.textContent = 'سجّل دخول';
         if (logoutBtn) logoutBtn.style.display = '';
       } else {
         statusEl.textContent = 'مش مسجّل';
-        if (loginBtn) loginBtn.textContent = 'تسجيل دخول Instagram';
+        if (loginBtn) loginBtn.textContent = 'سجّل دخول';
         if (logoutBtn) logoutBtn.style.display = 'none';
       }
     } catch (e) { /* ignore */ }
@@ -1106,15 +1100,15 @@
       const { loggedIn, cookiesFile } = await window.electronAPI.facebook.status();
       if (loggedIn) {
         statusEl.textContent = 'مسجّل ✓';
-        if (loginBtn) loginBtn.textContent = 'إعادة تسجيل دخول';
+        if (loginBtn) loginBtn.textContent = 'سجّل من جديد';
         if (logoutBtn) logoutBtn.style.display = '';
       } else if (cookiesFile) {
         statusEl.textContent = 'مسجّل ✓';
-        if (loginBtn) loginBtn.textContent = 'تسجيل دخول Facebook';
+        if (loginBtn) loginBtn.textContent = 'سجّل دخول';
         if (logoutBtn) logoutBtn.style.display = '';
       } else {
         statusEl.textContent = 'مش مسجّل';
-        if (loginBtn) loginBtn.textContent = 'تسجيل دخول Facebook';
+        if (loginBtn) loginBtn.textContent = 'سجّل دخول';
         if (logoutBtn) logoutBtn.style.display = 'none';
       }
     } catch (e) { /* ignore */ }
@@ -1396,7 +1390,7 @@
   // ─── Theme: light by default, dark optional, remembered ──
   function applyTheme(t) {
     document.documentElement.setAttribute('data-theme', t);
-    try { localStorage.setItem('mg-theme', t); } catch (e) { console.warn('[ui] storage', e); }
+    try { localStorage.setItem('mg-look2', t); } catch (e) { console.warn('[ui] storage', e); }
     const dark = t === 'dark';
     const label = $('#theme-label');
     if (label) label.textContent = dark ? 'الوضع الفاتح' : 'الوضع الداكن';
@@ -1417,13 +1411,8 @@
     $$('.badge').forEach((b) => b.addEventListener('click', () => onBadge(b.dataset.platform)));
     bindYt();
 
-    dom.menuBtn.addEventListener('click', (e) => { e.stopPropagation(); toggleMenu(); });
-    dom.menu.addEventListener('click', () => toggleMenu(false));
-    document.addEventListener('click', (e) => {
-      if (!dom.menu.contains(e.target) && e.target !== dom.menuBtn) toggleMenu(false);
-    });
+    dom.homeBtn.addEventListener('click', () => showAdLib(false));
     dom.adlibMenuBtn.addEventListener('click', () => showAdLib(true));
-    dom.adlibBackBtn.addEventListener('click', () => showAdLib(false));
 
     bindFolderPicker();
     bindTheme();
@@ -1477,7 +1466,6 @@
 
     document.addEventListener('keydown', (e) => {
       if (e.key !== 'Escape') return;
-      toggleMenu(false);
       for (const m of $$('.modal-overlay')) m.classList.add('hidden');
     });
   }

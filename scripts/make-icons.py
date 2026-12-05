@@ -1,10 +1,10 @@
-"""Generates the MediaGrab brand mark (download arrow into a tray, coral gradient squircle).
+"""Generates the MediaGrab brand mark (download arrow into a tray, white on our one blue, flat).
 Run: python scripts/make-icons.py  -> build/icon.png|ico, installer BMPs, server/public/icon.png|favicon.png, android mipmaps."""
 import os, sys
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageDraw
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 S = 1024
-C1, C2 = (255, 122, 69), (229, 83, 45)
+BLUE = (34, 87, 196)
 
 def arrow(d, scale=1.0, ox=0, oy=0, w=96, color=(255, 255, 255, 255)):
     def p(x, y): return (ox + (S/2 + (x - S/2) * scale), oy + (S/2 + (y - S/2) * scale))
@@ -20,25 +20,10 @@ def arrow(d, scale=1.0, ox=0, oy=0, w=96, color=(255, 255, 255, 255)):
 def mark(with_bg=True, scale=1.0):
     im = Image.new('RGBA', (S, S), (0, 0, 0, 0))
     if with_bg:
-        g = Image.new('RGBA', (S, S))
-        px = g.load()
-        for y in range(S):
-            for x in range(S):
-                t = (x + y) / (2 * S)
-                px[x, y] = tuple(int(C1[i] + (C2[i] - C1[i]) * t) for i in range(3)) + (255,)
-        m = Image.new('L', (S, S), 0)
-        ImageDraw.Draw(m).rounded_rectangle([0, 0, S-1, S-1], radius=230, fill=255)
-        im.paste(g, (0, 0), m)
-        # soft inner highlight
-        hl = Image.new('RGBA', (S, S), (0, 0, 0, 0))
-        ImageDraw.Draw(hl).ellipse([-300, -520, 1000, 330], fill=(255, 255, 255, 26))
-        im.alpha_composite(Image.composite(hl, Image.new('RGBA', (S, S), (0,0,0,0)), m))
+        ImageDraw.Draw(im).rounded_rectangle([0, 0, S-1, S-1], radius=210, fill=BLUE + (255,))
     lay = Image.new('RGBA', (S, S), (0, 0, 0, 0))
     arrow(ImageDraw.Draw(lay), scale)
-    sh = lay.filter(ImageFilter.GaussianBlur(14)); sh = Image.eval(sh, lambda v: v)
-    shadow = Image.new('RGBA', (S, S), (40, 10, 110, 0)); shadow.putalpha(sh.getchannel('A').point(lambda a: int(a * .35)))
-    off = Image.new('RGBA', (S, S), (0, 0, 0, 0)); off.paste(shadow, (0, 14))
-    im.alpha_composite(off); im.alpha_composite(lay)
+    im.alpha_composite(lay)
     return im
 
 def out(path): 
@@ -55,7 +40,7 @@ def bmp(path, w, h, bg, markpx, pos):
     m = full.resize((markpx, markpx), Image.LANCZOS)
     im.paste(m, pos, m)
     im.save(out(path), 'BMP')
-bmp('build/installerSidebar.bmp', 164, 314, (21, 19, 31), 110, (27, 60))
+bmp('build/installerSidebar.bmp', 164, 314, (31, 44, 74), 110, (27, 60))
 bmp('build/installerHeader.bmp', 150, 57, (255, 255, 255), 44, (98, 6))
 
 # android launcher

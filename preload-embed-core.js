@@ -1,4 +1,4 @@
-﻿'use strict';
+'use strict';
 
 /**
  * The download toolbar every popup wears.
@@ -90,7 +90,7 @@ module.exports = function initEmbed(rules) {
       btn.title = 'اتحمّل قبل كده — دوس لو عايز تحمّله تاني';
     } else {
       setLabel(btn, BTN_LABEL);
-      btn.style.background = btn.dataset.color || '#7c3aed';
+      btn.style.background = btn.dataset.color || '#2257c4';
       btn.title = '';
     }
   }
@@ -164,10 +164,10 @@ module.exports = function initEmbed(rules) {
     btn.setAttribute('data-vid', id);
     btn.setAttribute('data-url', card.url);
     btn.setAttribute('data-kind', card.kind || 'video');
-    btn.dataset.color = card.color || '#7c3aed';
+    btn.dataset.color = card.color || '#2257c4';
     // z-index stays modest so the platform's own opened-post overlay paints
     // OVER the grid buttons instead of them bleeding through it.
-    btn.style.cssText = 'position:absolute;top:8px;left:8px;z-index:50;background:' + (card.color || '#7c3aed')
+    btn.style.cssText = 'position:absolute;top:8px;left:8px;z-index:50;background:' + (card.color || '#2257c4')
       + ';color:#fff;border:none;border-radius:8px;padding:6px 11px;font-size:12px;font-weight:700;'
       + 'cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.5);';
     if (downloaded.has(id)) btn.dataset.done = '1';
@@ -190,7 +190,7 @@ module.exports = function initEmbed(rules) {
     cb.setAttribute('data-url', card.url);
     cb.setAttribute('data-kind', card.kind || 'video');
     cb.style.cssText = 'position:absolute;top:8px;right:8px;z-index:50;width:22px;height:22px;'
-      + 'cursor:pointer;accent-color:#9333ea;';
+      + 'cursor:pointer;accent-color:#2257c4;';
     cb.addEventListener('click', (e) => e.stopPropagation(), true);
     cb.addEventListener('change', updateSelCount);
     el.appendChild(cb);
@@ -285,21 +285,21 @@ module.exports = function initEmbed(rules) {
   // Colours live in variables on the bar: light by default, `.mg-dark` flips them
   // to follow the app's own theme (see syncTheme).
   const CSS = [
-    '#mg-toolbar{--bg:rgba(255,255,255,.94);--fg:#2A2622;--sub:#5F584F;--hov:rgba(60,40,20,.08);--chip:rgba(60,40,20,.06);',
-    '--line:rgba(60,40,20,.14);--pop:#FFFFFF;--inp:#FFFFFF;--inl:rgba(60,40,20,.22);--cnt:#C2410C;--shadow:rgba(60,40,20,.16);',
-    '--grad:linear-gradient(135deg,#FF7A45,#E5532D);--glow:rgba(229,83,45,.32);--sel:rgba(229,83,45,.14);}',
-    '#mg-toolbar.mg-dark{--bg:rgba(27,30,43,.92);--fg:#ECEEF5;--sub:#B0B5C9;--hov:rgba(255,255,255,.1);--chip:rgba(255,255,255,.07);',
-    '--line:rgba(255,255,255,.12);--pop:#242838;--inp:#1F2231;--inl:rgba(255,255,255,.18);--cnt:#FFB59A;--shadow:rgba(0,0,0,.45);--sel:rgba(255,107,61,.2);}',
+    '#mg-toolbar{--bg:#ffffff;--fg:#1c1b19;--sub:#46433e;--hov:#f5f4f0;--chip:#f4f3ef;',
+    '--line:#ebe9e4;--pop:#ffffff;--inp:#ffffff;--inl:#d6d3cc;--cnt:#2257c4;--shadow:rgba(28,27,25,.12);',
+    '--grad:#2257c4;--on:#ffffff;--glow:rgba(34,87,196,.4);--sel:rgba(34,87,196,.12);}',
+    '#mg-toolbar.mg-dark{--bg:#1d1c1a;--fg:#eceae5;--sub:#c4c1ba;--hov:rgba(255,255,255,.08);--chip:#23221f;',
+    '--line:#2c2a27;--pop:#23221f;--inp:#161514;--inl:#423f3a;--cnt:#7ea8f2;--shadow:rgba(0,0,0,.45);--grad:#7ea8f2;--on:#10151f;--glow:rgba(126,168,242,.4);--sel:rgba(126,168,242,.18);}',
     '#mg-toolbar{position:fixed;top:0;left:0;right:0;max-height:38vh;z-index:2147483647;color:var(--fg);',
     'background:var(--bg);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);',
     'border-bottom:1px solid var(--line);box-shadow:0 2px 14px var(--shadow);direction:rtl;',
-    "font-family:'Segoe UI',Tahoma,sans-serif;font-size:13px;line-height:1.2;}",
+    "font-family:'IBM Plex Sans Arabic','Segoe UI',Tahoma,sans-serif;font-size:13px;line-height:1.2;}",
     '#mg-toolbar *{box-sizing:border-box;}',
     '#mg-row{height:48px;padding:0 12px;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px;position:relative;}',
     '#mg-toolbar .mg-grp{display:flex;align-items:center;gap:6px;min-width:0;}',
     '#mg-toolbar .mg-left{justify-self:end;}',
     '#mg-toolbar .mg-mark{width:26px;height:26px;border-radius:8px;flex:none;display:flex;align-items:center;justify-content:center;',
-    'color:#fff;background:var(--grad);}',
+    'color:var(--on);background:var(--grad);}',
     '#mg-toolbar button{font:inherit;cursor:pointer;border:none;outline:none;}',
     '#mg-toolbar button:focus-visible{box-shadow:0 0 0 2px var(--glow);}',
     '#mg-toolbar .mg-chip{display:flex;align-items:center;gap:6px;height:32px;max-width:100%;padding:0 10px;border-radius:9px;',
@@ -311,8 +311,8 @@ module.exports = function initEmbed(rules) {
     '#mg-toolbar .mg-ib:hover,#mg-toolbar .mg-chip:hover,#mg-toolbar .mg-txt:hover{background:var(--hov);color:var(--fg);}',
     '#mg-toolbar .mg-txt{height:32px;padding:0 10px;border-radius:9px;background:transparent;color:var(--sub);display:flex;align-items:center;gap:6px;white-space:nowrap;}',
     '#mg-toolbar .mg-txt.on{background:var(--sel);color:var(--fg);}',
-    '#mg-toolbar .mg-primary{height:34px;padding:0 18px;border-radius:10px;color:#fff;font-weight:700;display:flex;align-items:center;gap:7px;',
-    'background:var(--grad);white-space:nowrap;box-shadow:0 2px 10px var(--glow);}',
+    '#mg-toolbar .mg-primary{height:34px;padding:0 18px;border-radius:6px;color:var(--on);font-weight:700;display:flex;align-items:center;gap:7px;',
+    'background:var(--grad);white-space:nowrap;}',
     '#mg-toolbar .mg-primary:hover{filter:brightness(1.08);}',
     '#mg-toolbar .mg-primary[disabled]{opacity:.45;cursor:default;filter:none;box-shadow:none;}',
     '#mg-toolbar .mg-primary svg{margin:0!important;}',
@@ -578,7 +578,7 @@ module.exports = function initEmbed(rules) {
     const msg = mkEl('span', '', 'flex:1;min-width:0;line-height:1.5;');
     msg.id = 'mg-empty-msg';
     row.appendChild(msg);
-    const act = mkBtn('🔎 جرّب كلمة تانية', '', '#E5532D', () => {
+    const act = mkBtn('🔎 جرّب كلمة تانية', '', '#2257c4', () => {
       if (act.dataset.mode === 'login') ipcRenderer.invoke('embed:relogin').catch(() => {});
       else ipcRenderer.invoke('embed:retype').catch(() => {});
     });

@@ -1,14 +1,11 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>MediaGrab</title>
   <link rel="icon" type="image/png" href="favicon.png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-  <script>try{var t=localStorage.getItem("mg-theme");if(!t)t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+  <script>try{var t=localStorage.getItem("mg-look2")||"light";document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -42,10 +39,10 @@
   </svg>
 
   <!-- App update banner (Electron) — appears at the top when a new version is ready -->
-  <div id="appupdate-banner" style="display:none; position:fixed; top:0; left:0; right:0; z-index:99999; background:linear-gradient(90deg,#7c3aed,#a855f7); color:#fff; padding:12px 18px; align-items:center; justify-content:center; gap:14px; box-shadow:0 2px 14px rgba(0,0,0,0.35); font-size:14px;">
+  <div id="appupdate-banner" class="update-banner" style="display:none">
     <span id="appupdate-banner-text">في تحديث جديد جاهز للبرنامج</span>
-    <button id="appupdate-banner-btn" style="background:#fff; color:#7c3aed; font-weight:700; padding:7px 18px; border-radius:6px; border:none; cursor:pointer;">أعد التشغيل وثبّت دلوقتي</button>
-    <button id="appupdate-banner-later" style="background:transparent; color:#fff; border:1px solid rgba(255,255,255,0.6); padding:7px 14px; border-radius:6px; cursor:pointer;">بعدين</button>
+    <button class="btn btn-primary btn-sm" id="appupdate-banner-btn">أعد التشغيل وثبّت دلوقتي</button>
+    <button class="btn btn-ghost btn-sm" id="appupdate-banner-later">بعدين</button>
   </div>
 
   <div id="toast-container"></div>
@@ -169,48 +166,36 @@
   </div>
 
 
-  <!-- App Container -->
+  <!-- App Container: one navy side menu (bottom bar on phones) + the page -->
   <div class="app">
-    <header class="header">
+    <aside class="side">
       <div class="logo">
-        <img class="logo-icon" src="icon.png" width="34" height="34" alt="">
+        <img class="logo-icon" src="icon.png" width="30" height="30" alt="">
         <h1 class="logo-text">MediaGrab</h1>
       </div>
-      <div class="menu-wrap">
-        <button class="icon-btn" id="menu-btn" title="المزيد" aria-haspopup="true" aria-expanded="false">
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>
-        </button>
-        <div class="menu hidden" id="menu" role="menu">
-          <button class="menu-item" id="settings-btn" role="menuitem"><svg class="i" aria-hidden="true"><use href="#i-settings"/></svg> <span>الإعدادات</span></button>
-          <button class="menu-item" id="adlib-menu-btn" role="menuitem"><svg class="i" aria-hidden="true"><use href="#i-megaphone"/></svg> <span>مكتبة الإعلانات</span></button>
-          <button class="menu-item" id="batch-btn" role="menuitem"><svg class="i" aria-hidden="true"><use href="#i-list"/></svg> <span>تحميل دفعة روابط</span></button>
-          <button class="menu-item" id="img-search-btn" role="menuitem" title="انسخ صورة المنتج الأول (أو Ctrl+V)"><svg class="i" aria-hidden="true"><use href="#i-image"/></svg> <span>بحث بصورة</span></button>
-          <div class="menu-sep"></div>
-          <button class="menu-item" id="theme-btn" role="menuitem"><svg class="i" aria-hidden="true"><use href="#i-moon"/></svg> <span id="theme-label">الوضع الداكن</span></button>
-        </div>
+      <nav class="nav">
+        <button class="nav-item active" id="home-btn" type="button"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span>التحميل</span></button>
+        <button class="nav-item" id="adlib-menu-btn" type="button"><svg class="i" aria-hidden="true"><use href="#i-megaphone"/></svg><span>مكتبة الإعلانات</span></button>
+        <button class="nav-item" id="batch-btn" type="button"><svg class="i" aria-hidden="true"><use href="#i-list"/></svg><span>دفعة روابط</span></button>
+        <button class="nav-item" id="img-search-btn" type="button" title="انسخ صورة المنتج الأول (أو Ctrl+V)"><svg class="i" aria-hidden="true"><use href="#i-image"/></svg><span>بحث بصورة</span></button>
+      </nav>
+      <div class="nav nav-foot">
+        <button class="nav-item" id="settings-btn" type="button"><svg class="i" aria-hidden="true"><use href="#i-settings"/></svg><span>الإعدادات</span></button>
+        <button class="nav-item" id="theme-btn" type="button"><svg class="i" aria-hidden="true"><use href="#i-moon"/></svg><span id="theme-label">الوضع الداكن</span></button>
       </div>
       <div class="connection-status" id="connection-status" style="display:none"><span class="status-dot"></span><span class="status-text"></span></div>
-    </header>
-
-
+    </aside>
 
     <main class="main-content">
       <!-- The launcher: one box. A video link downloads; anything else opens
            the real site in its own window with download buttons on it. -->
       <section class="launcher" id="launcher">
-        <h2 class="launch-title">الصق اللينك</h2>
+        <div class="launch-card">
         <div class="launch-box">
-          <input type="text" id="main-input" placeholder="أو كلمة بحث ‎https://…‎" spellcheck="false" autocomplete="off">
+          <input type="text" id="main-input" placeholder="الصق اللينك أو اكتب كلمة بحث" spellcheck="false" autocomplete="off">
           <button class="btn btn-primary btn-go" id="go-btn"><span id="go-label">نزّل</span></button>
         </div>
         <p class="launch-hint" id="launch-hint"></p>
-        <div class="badges" id="badges">
-          <button class="badge" data-platform="tiktok" type="button">تيك توك</button>
-          <button class="badge" data-platform="youtube" type="button">يوتيوب</button>
-          <button class="badge" data-platform="instagram" type="button">إنستجرام</button>
-          <button class="badge" data-platform="facebook" type="button">فيسبوك</button>
-          <button class="badge" data-platform="pinterest" type="button">بنترست</button>
-        </div>
         <div class="launch-folder">
           <span>بينزّل في:</span>
           <div class="folder-wrap">
@@ -227,6 +212,15 @@
           </div>
           <span class="folder-path" id="folder-path"></span>
         </div>
+        <div class="badges" id="badges">
+          <span class="row-label">افتح:</span>
+          <button class="badge" data-platform="tiktok" type="button">تيك توك</button>
+          <button class="badge" data-platform="youtube" type="button">يوتيوب</button>
+          <button class="badge" data-platform="instagram" type="button">إنستجرام</button>
+          <button class="badge" data-platform="facebook" type="button">فيسبوك</button>
+          <button class="badge" data-platform="pinterest" type="button">بنترست</button>
+        </div>
+        </div>
       </section>
 
 
@@ -234,10 +228,8 @@
         <div class="adlib-card">
           <div class="adlib-head">
             <div class="adlib-title">
-              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg>
               <h2>مكتبة إعلانات فيسبوك</h2>
             </div>
-            <button class="btn btn-ghost btn-sm" id="adlib-back-btn" type="button"><svg class="i" aria-hidden="true"><use href="#i-arrow-right"/></svg> رجوع</button>
             <p class="adlib-sub">جسّس على إعلانات أي منافس — فلتر بالدولة والنوع، وحمّل الإبداعات (صورة/فيديو) بدوسة زر. بيانات عامة بتشتغل من جهازك مباشرة.</p>
           </div>
 
@@ -268,13 +260,13 @@
             <label class="adlib-field">
               <span>الدولة</span>
               <select id="adlib-country">
-                <option value="EG" selected>🇪🇬 مصر</option>
-                <option value="SA">🇸🇦 السعودية</option>
-                <option value="AE">🇦🇪 الإمارات</option>
-                <option value="KW">🇰🇼 الكويت</option>
-                <option value="QA">🇶🇦 قطر</option>
-                <option value="MA">🇲🇦 المغرب</option>
-                <option value="US">🇺🇸 أمريكا</option>
+                <option value="EG" selected>مصر</option>
+                <option value="SA">السعودية</option>
+                <option value="AE">الإمارات</option>
+                <option value="KW">الكويت</option>
+                <option value="QA">قطر</option>
+                <option value="MA">المغرب</option>
+                <option value="US">أمريكا</option>
                 <option value="ALL">كل الدول</option>
               </select>
             </label>

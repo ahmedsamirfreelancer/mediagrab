@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Icons for the buttons MediaGrab injects into other sites' pages.
  *
  * Trusted Types: youtube / facebook / instagram forbid `innerHTML`, so every

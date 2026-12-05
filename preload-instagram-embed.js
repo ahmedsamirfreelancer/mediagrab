@@ -220,13 +220,13 @@ function overlay() {
     + 'font-family:sans-serif;direction:rtl;text-align:center;padding:24px;';
   // Built node by node, never innerHTML — Instagram enforces Trusted Types,
   // where an innerHTML assignment throws and the overlay never appears.
-  const spin = node('div', '', 'width:46px;height:46px;border:5px solid #3a3754;border-top-color:#a855f7;'
+  const spin = node('div', '', 'width:46px;height:46px;border:5px solid #46433e;border-top-color:#8fb3f5;'
     + 'border-radius:50%;animation:mgspin .9s linear infinite;');
   spin.id = 'mg-load-spin';
   const msg = node('div', '', 'font-size:16px;font-weight:700;max-width:420px;line-height:1.7;');
   msg.id = 'mg-load-msg';
   setMessage(msg, '⏳ بنجيب نتايج البحث من إنستجرام…', 'الاسم الطويل بياخد ثواني أكتر — استنى شوية');
-  const dismiss = node('button', 'تجاهل', 'background:#374151;color:#fff;border:none;border-radius:8px;'
+  const dismiss = node('button', 'تجاهل', 'background:#46433e;color:#fff;border:none;border-radius:8px;'
     + 'padding:8px 16px;font-size:13px;font-weight:700;cursor:pointer;');
   dismiss.id = 'mg-load-x';
   ov.appendChild(spin);
@@ -296,7 +296,7 @@ initEmbed({
         id: m[2],
         url: 'https://www.instagram.com/' + m[1] + '/' + m[2] + '/',
         kind: video ? 'video' : 'photo',
-        color: video ? '#7c3aed' : '#0891b2',
+        color: video ? '#2257c4' : '#1f2c4a',
       });
     }
     return out;
@@ -321,8 +321,8 @@ initEmbed({
 
   // Prev/next walk the grid's reels even after a full page navigation.
   buttons({ mkBtn }) {
-    const prev = mkBtn('⬅ السابق', 'الريل اللي قبله', '#334155', () => navReel(-1));
-    const next = mkBtn('التالي ➡', 'الريل اللي بعده', '#334155', () => navReel(1));
+    const prev = mkBtn('⬅ السابق', 'الريل اللي قبله', '#1f2c4a', () => navReel(-1));
+    const next = mkBtn('التالي ➡', 'الريل اللي بعده', '#1f2c4a', () => navReel(1));
     prev.id = 'mg-prev-btn';
     next.id = 'mg-next-btn';
     prev.style.display = next.style.display = 'none';
