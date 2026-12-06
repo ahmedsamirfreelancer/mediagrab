@@ -17,7 +17,7 @@
  * 'fb-adlib:download' channel; bookkeeping (downloaded marks, folder, stop)
  * reuses the existing 'embed:*' handlers since the platform is still FB.
  */
-const { ipcRenderer } = require('electron');
+const { ipcRenderer, webFrame } = require('electron');
 const { setLabel } = require('./preload-icons.js');
 
 (function () {
@@ -210,23 +210,95 @@ const { setLabel } = require('./preload-icons.js');
     };
   }
 
+
+  /* ── full-quality media from the page's own data ──────────────────────────
+   * The DOM only holds the preview (600px image / SD video). The page's JSON
+   * (inline scripts + the GraphQL responses it loads while scrolling) carries
+   * video_hd_url / original_image_url per ad_archive_id. A main-world hook
+   * parses both and mirrors the result into a hidden node we can read here. */
+  const MEDIA_HOOK = '(' + function () {
+    if (window.__mgHooked) return; window.__mgHooked = true;
+    const store = {};
+    let node = null;
+    const dec = (v) => { try { return JSON.parse('"' + v + '"'); } catch (e) { return v; } };
+    function ingest(text) {
+      if (!text || text.indexOf('ad_archive_id') < 0) return;
+      const ids = [...text.matchAll(/"ad_archive_id":"(\d+)"/g)];
+      let changed = false;
+      ids.forEach((m, i) => {
+        const chunk = text.slice(m.index, i + 1 < ids.length ? ids[i + 1].index : text.length);
+        const vids = [], imgs = [];
+        for (const k of chunk.matchAll(/"(video_hd_url|video_sd_url|original_image_url|resized_image_url)":(null|"((?:[^"\\]|\\.)*)")/g)) {
+          const key = k[1], val = k[3] ? dec(k[3]) : null;
+          if (key === 'video_hd_url') vids.push({ hd: val });
+          else if (key === 'video_sd_url') { const l = vids[vids.length - 1]; if (l && l.sd === undefined) l.sd = val; else vids.push({ sd: val }); }
+          else if (key === 'original_image_url') imgs.push({ o: val });
+          else { const l = imgs[imgs.length - 1]; if (l && l.r === undefined) l.r = val; else imgs.push({ r: val }); }
+        }
+        const sd = /"start_date":(\d+)/.exec(chunk);
+        const media = [];
+        vids.forEach((v) => { const u = v.hd || v.sd; if (u) media.push({ kind: 'video', url: u, hd: !!v.hd }); });
+        if (!media.length) imgs.forEach((v) => { const u = v.o || v.r; if (u) media.push({ kind: 'image', url: u, hd: !!v.o }); });
+        if (media.length && !store[m[1]]) { store[m[1]] = { media, start: sd ? Number(sd[1]) : 0 }; changed = true; }
+      });
+      if (changed) {
+        if (!node) { node = document.createElement('div'); node.id = 'mg-media-store'; node.hidden = true; (document.documentElement).appendChild(node); }
+        node.textContent = JSON.stringify(store);
+      }
+    }
+    const scanScripts = () => document.querySelectorAll('script:not([data-mg])').forEach((sc) => { sc.setAttribute('data-mg', '1'); ingest(sc.textContent); });
+    const of = window.fetch;
+    window.fetch = function () { const p = of.apply(this, arguments); p.then((r) => { try { r.clone().text().then(ingest).catch(() => {}); } catch (e) {} }).catch(() => {}); return p; };
+    const oo = XMLHttpRequest.prototype.send;
+    XMLHttpRequest.prototype.send = function () { this.addEventListener('load', () => { try { ingest(this.responseText); } catch (e) {} }); return oo.apply(this, arguments); };
+    scanScripts(); setInterval(scanScripts, 1500);
+    document.addEventListener('DOMContentLoaded', scanScripts);
+  }.toString() + ')();';
+
+  function installMediaHook() {
+    try { webFrame.executeJavaScript(MEDIA_HOOK); } catch (e) { console.warn('[adlib] media hook failed', e && e.message); }
+  }
+
+  function hdMedia(id) {
+    try {
+      const n = document.getElementById('mg-media-store');
+      const all = n ? JSON.parse(n.textContent || '{}') : {};
+      return all[id] || null;
+    } catch (e) { return null; }
+  }
+
+  function dateStamp(sec) {
+    if (!sec) return '';
+    const d = new Date(sec * 1000);
+    return d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
+  }
+
   /* ── downloading ───────────────────────────────────────────────────────── */
 
   function sendDownload(items) {
-    const real = items.filter((it) => it && it.media);
-    if (!real.length) { toast('مفيش إبداع قابل للتحميل هنا', '#b91c1c'); return 0; }
-    ipcRenderer.send('fb-adlib:download', {
-      folder: currentFolder(),
-      items: real.map((it) => ({
-        id: it.id,
-        kind: it.kind,
-        downloadUrl: it.media,
-        // The advertiser name → server saves each creative in a folder by page.
-        advertiser: (it.advertiser && it.advertiser.name) || '',
-        title: 'fb_ad_' + it.id,
-      })),
-    });
-    return real.length;
+    const out = [];
+    for (const it of items) {
+      if (!it) continue;
+      const adv = (it.advertiser && it.advertiser.name) || '';
+      const hd = hdMedia(it.id);
+      const seenU = new Set();
+      const hdList = hd ? hd.media.filter((m) => !seenU.has(m.url) && seenU.add(m.url)) : [];
+      const list = hdList.length ? hdList : (it.media ? [{ kind: it.kind, url: it.media, hd: false }] : []);
+      const stamp = hd ? dateStamp(hd.start) : '';
+      list.forEach((m, i) => {
+        out.push({
+          id: it.id,
+          kind: m.kind,
+          downloadUrl: m.url,
+          // The advertiser name → server saves each creative in a folder by page.
+          advertiser: adv,
+          title: [adv.replace(/[^\p{L}\p{N}]+/gu, '_').slice(0, 30), stamp, it.id].filter(Boolean).join('_') + (list.length > 1 ? '_' + (i + 1) : ''),
+        });
+      });
+    }
+    if (!out.length) { toast('مفيش إبداع قابل للتحميل هنا', '#b91c1c'); return 0; }
+    ipcRenderer.send('fb-adlib:download', { folder: currentFolder(), items: out });
+    return out.length;
   }
 
   function markDone(id) {
@@ -558,6 +630,7 @@ const { setLabel } = require('./preload-icons.js');
 
   function tick() {
     try {
+      installMediaHook();
       injectStyle();
       installClickInterceptor();
       injectToolbar();

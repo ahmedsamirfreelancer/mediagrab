@@ -768,6 +768,25 @@ function formatEta(seconds) {
 }
 
 // ─── Socket emit ───────────────────────────────────────────────────────────────
+// Resolution + size of a downloaded ad creative, for the completion toast.
+function probeAdFile(filePath) {
+  return new Promise((resolve) => {
+    let mb = 0;
+    try { mb = fs.statSync(filePath).size / 1048576; } catch { return resolve(null); }
+    const done = (w, h) => {
+      const size = (mb >= 1 ? mb.toFixed(1) : mb.toFixed(2)) + ' ميجا';
+      const res = w && h ? `${w}×${h}` : '';
+      const low = w && h && Math.min(w, h) < 720 ? ' · أقل من 720 — ده أعلى متاح' : '';
+      resolve({ w, h, mb, text: [res, size].filter(Boolean).join(' · ') + low });
+    };
+    let out = '';
+    const pr = spawn('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height', '-of', 'csv=p=0', filePath], { windowsHide: true });
+    pr.stdout.on('data', (d) => { out += d; });
+    pr.on('error', () => done(0, 0));
+    pr.on('close', () => { const m = /(\d+),(\d+)/.exec(out); done(m ? Number(m[1]) : 0, m ? Number(m[2]) : 0); });
+  });
+}
+
 function emitProgress(id, data) {
   const status = data.status || 'downloading';
   const eventMap = {
@@ -1638,7 +1657,8 @@ async function runDownloadOnce(task, entry, ctx) {
   if (entry.cancelled) throw new Error('Cancelled');
 
   recordDownloaded(plat, extractVideoId(task), filePath);
-  emitProgress(task.id, { title: task.title, progress: 100, speed: '', status: 'completed', filePath });
+  const adInfo = task.platform === 'facebook-ad' ? await probeAdFile(filePath) : null;
+  emitProgress(task.id, { title: task.title, progress: 100, speed: '', status: 'completed', filePath, info: adInfo && adInfo.text });
   pushCompleted({
     id: task.id, title: task.title, platform: plat,
     filePath, completedAt: new Date().toISOString(),

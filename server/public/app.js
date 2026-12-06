@@ -186,7 +186,7 @@
         ? `سبق تنزيله: ${truncate(data.title || 'فيديو', 45)}`
         : data.skipped
           ? `تم تخطّى (موجود): ${truncate(data.title || 'فيديو', 50)}`
-          : `تم: ${truncate(data.title || 'فيديو', 50)}`;
+          : `تم: ${truncate(data.title || 'فيديو', 50)}` + (data.info ? ` · ${data.info}` : '');
       const actions = data.filePath ? [
         { label: '▶ فتح الملف', onClick: () => openDownloadedFile(data.filePath) },
         { label: 'المجلد', onClick: () => openDownloadedFolder(data.filePath) },
