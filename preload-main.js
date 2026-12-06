@@ -32,6 +32,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
     openAdLibrary: (opts) => ipcRenderer.invoke('facebook:openAdLibrary', opts),
     openAdSpy: (opts) => ipcRenderer.invoke('adspy:open', opts),
     onAdLibDownload: (cb) => ipcRenderer.on('fb-adlib:download', (_e, data) => cb(data)),
+  onAdLibResults: (cb) => ipcRenderer.on('fb-adlib:results', (_e, data) => cb(data)),
   },
   // TikTok and Pinterest have no login screen of their own here: you log in
   // inside their popup, or the toolbar's «سجّل دخول من جديد» resets the

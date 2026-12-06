@@ -617,6 +617,7 @@
     const saved = on && which === 'saved';
     if (dom.launcher) dom.launcher.style.display = on ? 'none' : '';
     if (dom.adlibSection) dom.adlibSection.style.display = on && !saved ? '' : 'none';
+    { const ar = document.getElementById('adres-section'); if (ar) ar.style.display = on && !saved ? '' : 'none'; }
     const sv = document.getElementById('saved-section');
     if (sv) sv.style.display = saved ? '' : 'none';
     dom.adlibMenuBtn.classList.toggle('active', on && !saved);
@@ -639,6 +640,7 @@
     // so the server downloads them straight instead of through yt-dlp.
     const fb = window.electronAPI && window.electronAPI.facebook;
     if (fb && fb.onAdLibDownload) fb.onAdLibDownload(onAdLibraryDownload);
+    if (fb && fb.onAdLibResults) fb.onAdLibResults(onAdLibResults);
   }
 
   function onEmbedDownload(data) {
@@ -660,6 +662,60 @@
       outputDir: currentBase(),
       subfolder: (data.folder || '').trim(),
       ignoreGlobalDedupe: true,
+    });
+  }
+
+  /* ===== Ad results: cards + winner index (fed by the open Ad Library window) ===== */
+  const adRes = { items: new Map(), q: '' };
+  function onAdLibResults(data) {
+    if (!data || !Array.isArray(data.items)) return;
+    if ((data.q || '') !== adRes.q) { adRes.items.clear(); adRes.q = data.q || ''; }
+    data.items.forEach((it) => adRes.items.set(it.id, it));
+    renderAdResults();
+    const sec = document.getElementById('adres-section');
+    const sub = document.getElementById('adres-sub');
+    if (sub) sub.textContent = 'من مكتبة الإعلانات المفتوحة' + (adRes.q ? ' · «' + adRes.q + '»' : '') + ' — بترتيب مؤشر وينر (أيام التشغيل × عدد النسخ). كمّل سكرول في النافذة وهتزيد.';
+    if (sec && sec.dataset.touched !== '1') { sec.dataset.touched = '1'; toast('وصلت نتايج الإعلانات — شوفها تحت «نتايج الإعلانات»', 'info', 4000); }
+  }
+  const TIER_NAME = ['جديد', 'واعد', 'قوي', 'وينر'];
+  function renderAdResults() {
+    const grid = document.getElementById('adres-grid');
+    if (!grid) return;
+    const by = (document.getElementById('adres-sortby') || {}).value || 'score';
+    const min = Number((document.getElementById('adres-min') || {}).value || 0);
+    const list = [...adRes.items.values()].filter((i) => i.score >= min).sort((a, b) => (b[by] - a[by]) || (b.score - a.score));
+    const cnt = document.getElementById('adres-count');
+    if (cnt) cnt.textContent = list.length + ' إعلان' + (adRes.items.size !== list.length ? ' من ' + adRes.items.size : '');
+    grid.textContent = '';
+    if (!list.length) { const e = document.createElement('div'); e.className = 'adres-empty'; e.textContent = 'مفيش نتايج لسه — افتح مكتبة الإعلانات من فوق.'; grid.appendChild(e); return; }
+    const mk = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+    list.forEach((it) => {
+      const card = mk('div', 'adres-card');
+      const th = mk('div', 'adres-thumb');
+      if (it.thumb) { const im = document.createElement('img'); im.src = it.thumb; im.loading = 'lazy'; im.referrerPolicy = 'no-referrer'; im.alt = ''; th.appendChild(im); } else th.textContent = it.kind === 'video' ? 'فيديو' : 'صورة';
+      th.appendChild(mk('span', 'adres-kind', it.kind === 'video' ? 'فيديو' : 'صورة'));
+      th.appendChild(mk('span', 'adres-win t' + it.tier, (it.tier === 3 ? '🏆 ' : '') + TIER_NAME[it.tier] + ' · ' + it.score));
+      const body = mk('div', 'adres-body');
+      const adv = mk('div', 'adres-adv', it.advertiser || 'معلن'); adv.title = it.advertiser || '';
+      const st = mk('div', 'adres-stats');
+      st.append(mk('span', '', it.days ? it.days + ' يوم' : 'التاريخ غير متاح'), mk('span', '', it.copies + ' نسخة'), mk('span', '', it.active === false ? 'متوقف' : 'شغّال'));
+      const tx = mk('div', 'adres-text', it.text || ''); tx.title = it.text || '';
+      const acts = mk('div', 'adres-acts');
+      const dl = mk('button', 'btn btn-primary', 'تحميل'); dl.type = 'button';
+      dl.addEventListener('click', () => {
+        const media = (it.media && it.media.length) ? it.media : (it.fallback ? [{ kind: it.kind, url: it.fallback }] : []);
+        if (!media.length) { toast('مفيش إبداع قابل للتحميل', 'warning'); return; }
+        const adv2 = it.advertiser || '';
+        const d = it.start ? new Date(it.start * 1000) : null;
+        const stamp = d ? d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0') : '';
+        onAdLibraryDownload({ folder: '', items: media.map((m, i) => ({ id: it.id, kind: m.kind, downloadUrl: m.url, advertiser: adv2, title: [adv2.replace(/[^\p{L}\p{N}]+/gu, '_').slice(0, 30), stamp, it.id].filter(Boolean).join('_') + (media.length > 1 ? '_' + (i + 1) : '') })) });
+        dl.textContent = '✓ في الطابور';
+      });
+      const op = mk('button', 'btn', 'الإعلان'); op.type = 'button';
+      op.addEventListener('click', () => { window.electronAPI?.facebook?.openAdSpy?.({ openUrl: 'https://www.facebook.com/ads/library/?id=' + it.id }); });
+      acts.append(dl, op);
+      body.append(adv, st, tx, acts);
+      card.append(th, body); grid.appendChild(card);
     });
   }
 
@@ -1759,6 +1815,8 @@
   }
 
   function bindAdLibrary() {
+    ['adres-sortby', 'adres-min'].forEach((id) => document.getElementById(id)?.addEventListener('change', renderAdResults));
+    document.querySelectorAll('#adres-section select').forEach(enhanceSelect);
     document.querySelectorAll('.adlib-field select, #video-quality').forEach(enhanceSelect);
     const ctry = document.getElementById('adlib-country');
     if (ctry) ctry.addEventListener('change', () => applyAdCountry(ctry.value));

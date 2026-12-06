@@ -379,6 +379,22 @@
         </div>
       </section>
 
+      <section class="adlib-section" id="adres-section" style="display:none;">
+        <div class="adlib-card">
+          <div class="adlib-head"><h2>نتايج الإعلانات</h2><p class="adlib-sub" id="adres-sub">افتح مكتبة الإعلانات وهتظهر هنا الإعلانات بترتيب «مؤشر وينر» (أيام التشغيل × عدد النسخ).</p></div>
+          <div class="adres-bar">
+            <label class="adres-sort">ترتيب
+              <select id="adres-sortby"><option value="score">مؤشر وينر</option><option value="days">أيام التشغيل</option><option value="copies">عدد النسخ</option></select>
+            </label>
+            <label class="adres-sort">الأدنى
+              <select id="adres-min"><option value="0">الكل</option><option value="15">واعد +</option><option value="40">قوي +</option><option value="90">وينر فقط</option></select>
+            </label>
+            <span class="adres-count" id="adres-count"></span>
+          </div>
+          <div id="adres-grid" class="adres-grid"></div>
+        </div>
+      </section>
+
       <section class="adlib-section" id="saved-section" style="display:none;">
         <div class="adlib-card">
           <div class="adlib-head"><h2>المحفوظات</h2><p class="adlib-sub">عمليات البحث اللي حفظتها — دوس على أي واحدة تفتحها تاني بنفس الفلاتر.</p></div>
