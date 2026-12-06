@@ -1589,6 +1589,51 @@
   }
 
 
+  // الدولة بتحدد لغة الإعلانات الافتراضية + الكلمات الجاهزة + مثال البحث.
+  const AD_AR = ['اطلب دلوقتي','شحن مجاني','الدفع عند الاستلام','لفترة محدودة','وفّرها','الكمية محدودة','خصم النهاردة','اطلبها الآن','توصيل لكل المحافظات','بسعر الجملة','أصلي ومضمون','عرض اليومين دول','كتب','أدوات مطبخ','ملابس أطفال','عبايات','عناية بالبشرة','إكسسوارات'];
+  const AD_GULF = ['اطلب الآن','توصيل مجاني','الدفع عند الاستلام','عرض لفترة محدودة','خصم خاص','الكمية محدودة','ضمان أصلي','توصيل لكل المدن','وفّر الآن','عروض اليوم الوطني','كتب','أدوات مطبخ','ملابس أطفال','عبايات','عناية بالبشرة','إكسسوارات'];
+  const AD_EN = ['Shop now','Free shipping','Limited time','50% off','Order now','Buy 1 get 1','Sale ends today','Best seller','Cash on delivery','New arrival','Limited stock','Free returns','Books','Kitchen gadgets','Kids clothing','Skincare','Accessories'];
+  const AD_FR = ['Achetez maintenant','Livraison gratuite','Offre limitée','-50%','Commandez','Meilleure vente','Paiement à la livraison','Nouveauté','Stock limité','Soldes'];
+  const AD_DE = ['Jetzt kaufen','Kostenloser Versand','Nur für kurze Zeit','50% Rabatt','Jetzt bestellen','Bestseller','Neuheit','Begrenzte Menge','Sale'];
+  const AD_ES = ['Compra ahora','Envío gratis','Tiempo limitado','50% de descuento','Pide ya','Más vendido','Pago contra reembolso','Novedad','Stock limitado','Rebajas'];
+  const AD_PROFILES = {
+    EG: { lang: 'ar', chips: AD_AR, ph: 'مثال: اطلب دلوقتي — أو سيبها فاضية وافتح صفحة منافس' },
+    MA: { lang: 'ar', chips: AD_GULF, ph: 'مثال: اطلب الآن — أو سيبها فاضية وافتح صفحة منافس' },
+    SA: { lang: 'ar', chips: AD_GULF, ph: 'مثال: اطلب الآن — أو سيبها فاضية وافتح صفحة منافس' },
+    AE: { lang: 'ar', chips: AD_GULF, ph: 'مثال: اطلب الآن — أو سيبها فاضية وافتح صفحة منافس' },
+    KW: { lang: 'ar', chips: AD_GULF, ph: 'مثال: اطلب الآن — أو سيبها فاضية وافتح صفحة منافس' },
+    QA: { lang: 'ar', chips: AD_GULF, ph: 'مثال: اطلب الآن — أو سيبها فاضية وافتح صفحة منافس' },
+    US: { lang: 'en', chips: AD_EN, ph: 'e.g. Shop now — or leave empty and open a competitor page' },
+    GB: { lang: 'en', chips: AD_EN, ph: 'e.g. Shop now — or leave empty and open a competitor page' },
+    CA: { lang: 'en', chips: AD_EN, ph: 'e.g. Shop now — or leave empty and open a competitor page' },
+    AU: { lang: 'en', chips: AD_EN, ph: 'e.g. Shop now — or leave empty and open a competitor page' },
+    FR: { lang: 'fr', chips: AD_FR, ph: 'ex. Achetez maintenant — ou laissez vide et ouvrez une page concurrente' },
+    DE: { lang: 'de', chips: AD_DE, ph: 'z. B. Jetzt kaufen — oder leer lassen und eine Konkurrenzseite öffnen' },
+    ES: { lang: 'es', chips: AD_ES, ph: 'p. ej. Compra ahora — o déjalo vacío y abre una página de la competencia' },
+    ALL: { lang: '', chips: AD_AR.slice(0, 6).concat(AD_EN.slice(0, 6)), ph: 'مثال: اطلب دلوقتي / Shop now' },
+  };
+
+  function applyAdCountry(country) {
+    const prof = AD_PROFILES[country] || AD_PROFILES.ALL;
+    const lang = document.getElementById('adlib-lang');
+    if (lang) {
+      lang.value = prof.lang;
+      lang.dispatchEvent(new Event('mgs-sync'));
+    }
+    const q = document.getElementById('adlib-query');
+    if (q) q.placeholder = prof.ph;
+    const chips = document.getElementById('adlib-chips');
+    if (chips) {
+      chips.textContent = '';
+      prof.chips.forEach((t) => {
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'adlib-chip'; b.textContent = t;
+        if (!/[\u0600-\u06FF]/.test(t)) b.dir = 'ltr';
+        chips.appendChild(b);
+      });
+    }
+  }
+
   // قايمة منسدلة موحّدة بهوية التطبيق — بتلبس أي <select> وتفضل قيمته هي المصدر.
   function enhanceSelect(sel) {
     if (!sel || sel.dataset.mgs) return;
@@ -1640,11 +1685,14 @@
     if (q) q.addEventListener('input', render);
     wrap.addEventListener('keydown', (e) => { if (e.key === 'Escape') { close(); btn.focus(); } });
     document.addEventListener('click', (e) => { if (!wrap.contains(e.target)) close(); });
+    sel.addEventListener('mgs-sync', sync);
     sync();
   }
 
   function bindAdLibrary() {
     document.querySelectorAll('.adlib-field select, #video-quality').forEach(enhanceSelect);
+    const ctry = document.getElementById('adlib-country');
+    if (ctry) ctry.addEventListener('change', () => applyAdCountry(ctry.value));
     const btn = document.getElementById('adlib-open-btn');
     if (!btn) return;
     const open = () => {

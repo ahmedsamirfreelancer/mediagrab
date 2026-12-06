@@ -240,12 +240,22 @@ const { setLabel } = require('./preload-icons.js');
   /* ── per-card overlay injection ────────────────────────────────────────── */
 
   function injectCardOverlay(id, card) {
-    if (card.dataset[CARD_FLAG] === '1') return;
+    // One bar per ad id, inside THIS card. Facebook re-renders cards and our
+    // card-resolution can pick a different ancestor between ticks, so the flag
+    // on the element is not enough: dedupe by ad id and drop stale/stray bars.
+    const mine = card.querySelector(':scope > .mg-card-bar[data-adid="' + id + '"]');
+    const all = document.querySelectorAll('.mg-card-bar[data-adid="' + id + '"]');
+    if (mine && all.length === 1) return;
+    all.forEach((b) => b.remove());
     card.dataset[CARD_FLAG] = '1';
     const bar = document.createElement('div');
     bar.className = 'mg-card-bar';
+    bar.setAttribute('data-adid', id);
     // In the card's own flow, under the ad: never floats over Facebook's page.
-    bar.style.cssText = 'display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;width:100%;margin-top:auto;padding:8px;border-top:1px solid #ebe9e4;direction:rtl;';
+    bar.style.cssText = 'display:flex;flex-wrap:wrap;align-items:center;gap:6px;width:100%;max-width:100%;box-sizing:border-box;margin-top:auto;padding:8px;border-top:1px solid #ebe9e4;direction:rtl;';
+    const more = document.createElement('div');
+    more.className = 'mg-card-more';
+    more.style.cssText = 'display:none;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;width:100%;';
 
     const data = () => readCard(card, id);
 
@@ -260,8 +270,6 @@ const { setLabel } = require('./preload-icons.js');
       const n = sendDownload([data()]);
       if (n) { setLabel(dl, '✓ في الطابور'); dl.style.background = '#16a34a'; markDone(id); }
     }, true);
-    bar.appendChild(dl);
-
     const txt = document.createElement('button');
     txt.style.cssText = chip('#f4f3ef');
     setLabel(txt, '📋 نص');
@@ -271,7 +279,7 @@ const { setLabel } = require('./preload-icons.js');
       const d = data();
       if (copyText(d.text)) toast('اتنسخ نص الإعلان'); else toast('مفيش نص', '#b91c1c');
     }, true);
-    bar.appendChild(txt);
+    more.appendChild(txt);
 
     const adBtn = document.createElement('button');
     adBtn.style.cssText = chip('#f4f3ef');
@@ -282,7 +290,7 @@ const { setLabel } = require('./preload-icons.js');
       openExternal(adPermalink(id));
       toast('فتحنا الإعلان في المتصفح');
     }, true);
-    bar.appendChild(adBtn);
+    more.appendChild(adBtn);
 
     const link = document.createElement('button');
     link.style.cssText = chip('#f4f3ef');
@@ -294,7 +302,7 @@ const { setLabel } = require('./preload-icons.js');
       if (d.landing && copyText(d.landing)) toast('اتنسخ رابط اللاند: ' + d.landing.slice(0, 40) + '…');
       else toast('الإعلان ده مفيهوش رابط موقع', '#b91c1c');
     }, true);
-    bar.appendChild(link);
+    more.appendChild(link);
 
     const openLand = document.createElement('button');
     openLand.style.cssText = chip('#f4f3ef');
@@ -306,7 +314,7 @@ const { setLabel } = require('./preload-icons.js');
       if (d.landing) { openExternal(d.landing); toast('فتحنا الموقع في المتصفح'); }
       else toast('الإعلان ده مفيهوش رابط موقع', '#b91c1c');
     }, true);
-    bar.appendChild(openLand);
+    more.appendChild(openLand);
 
     const page = document.createElement('button');
     page.style.cssText = chip('#f4f3ef');
@@ -318,7 +326,7 @@ const { setLabel } = require('./preload-icons.js');
       if (!adv || !adv.name) { toast('معرفتش اسم الصفحة', '#b91c1c'); return; }
       openSamePageAds(adv.name);
     }, true);
-    bar.appendChild(page);
+    more.appendChild(page);
 
     const cb = document.createElement('input');
     cb.type = 'checkbox';
@@ -328,6 +336,18 @@ const { setLabel } = require('./preload-icons.js');
     cb.addEventListener('click', (e) => e.stopPropagation(), true);
     cb.addEventListener('change', updateSelCount);
     bar.prepend(cb);
+    dl.style.flex = '1 1 0';
+    bar.appendChild(dl);
+    const dots = document.createElement('button');
+    dots.style.cssText = chip('#f4f3ef') + 'flex:0 0 40px;font-size:18px;';
+    dots.textContent = '⋯';
+    dots.title = 'نص · لاند · الصفحة · افتح · تفاصيل';
+    dots.addEventListener('click', (e) => {
+      e.preventDefault(); e.stopPropagation();
+      more.style.display = more.style.display === 'none' ? 'grid' : 'none';
+    }, true);
+    bar.appendChild(dots);
+    bar.appendChild(more);
     card.appendChild(bar);
   }
 
@@ -542,7 +562,11 @@ const { setLabel } = require('./preload-icons.js');
       installClickInterceptor();
       injectToolbar();
       pushPageDown();
-      for (const { id, card } of findCards()) injectCardOverlay(id, card);
+      const found = findCards();
+      const live = new Set(found.map((f) => String(f.id)));
+      // Bars whose ad is gone (Facebook re-rendered/virtualised it) must not linger.
+      document.querySelectorAll('.mg-card-bar').forEach((b) => { if (!live.has(b.getAttribute('data-adid'))) b.remove(); });
+      for (const { id, card } of found) injectCardOverlay(id, card);
     } catch {}
   }
 
