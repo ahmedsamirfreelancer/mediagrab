@@ -786,6 +786,7 @@ function adLibraryUrl(opts) {
     q: opts.query || '',
   });
   if (opts.lang) params.set('content_languages[0]', opts.lang);
+  if (['facebook', 'instagram', 'messenger'].includes(opts.platform)) params.set('publisher_platforms[0]', opts.platform);
   if (minDays > 0) {
     params.set('start_date[max]', new Date(Date.now() - minDays * 86400000).toISOString().slice(0, 10));
   }

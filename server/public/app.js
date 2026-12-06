@@ -1589,7 +1589,62 @@
   }
 
 
+  // قايمة منسدلة موحّدة بهوية التطبيق — بتلبس أي <select> وتفضل قيمته هي المصدر.
+  function enhanceSelect(sel) {
+    if (!sel || sel.dataset.mgs) return;
+    sel.dataset.mgs = '1';
+    const wrap = document.createElement('div');
+    wrap.className = 'mgs';
+    sel.parentNode.insertBefore(wrap, sel);
+    wrap.appendChild(sel);
+    const btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'mgs-btn';
+    const val = document.createElement('span'); val.className = 'mgs-val';
+    const ic = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    ic.setAttribute('class', 'i'); ic.setAttribute('aria-hidden', 'true');
+    const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+    use.setAttribute('href', '#i-chevron-down'); ic.appendChild(use);
+    btn.append(val, ic);
+    const pop = document.createElement('div'); pop.className = 'mgs-pop';
+    wrap.append(btn, pop);
+    const opts = Array.from(sel.options);
+    let q = null;
+    if (opts.length > 7) {
+      q = document.createElement('input'); q.type = 'text'; q.className = 'mgs-q'; q.placeholder = 'ابحث…';
+      pop.appendChild(q);
+    }
+    const list = document.createElement('div'); pop.appendChild(list);
+    const sync = () => { val.textContent = sel.options[sel.selectedIndex]?.textContent || ''; };
+    const render = () => {
+      list.textContent = '';
+      const f = q ? q.value.trim() : '';
+      opts.filter(o => !f || o.textContent.includes(f)).forEach(o => {
+        const d = document.createElement('div');
+        d.className = 'mgs-opt' + (o.value === sel.value ? ' sel' : '');
+        d.textContent = o.textContent; d.title = o.textContent;
+        d.addEventListener('click', () => { sel.value = o.value; sel.dispatchEvent(new Event('change', { bubbles: true })); sync(); close(); });
+        list.appendChild(d);
+      });
+    };
+    const close = () => wrap.classList.remove('open');
+    const toggle = () => {
+      if (wrap.classList.contains('open')) return close();
+      document.querySelectorAll('.mgs.open').forEach(w => w.classList.remove('open'));
+      render();
+      const r = btn.getBoundingClientRect();
+      wrap.classList.toggle('up', window.innerHeight - r.bottom < 280 && r.top > 280);
+      wrap.classList.add('open');
+      if (q) { q.value = ''; q.focus(); }
+    };
+    btn.addEventListener('click', toggle);
+    if (q) q.addEventListener('input', render);
+    wrap.addEventListener('keydown', (e) => { if (e.key === 'Escape') { close(); btn.focus(); } });
+    document.addEventListener('click', (e) => { if (!wrap.contains(e.target)) close(); });
+    sync();
+  }
+
   function bindAdLibrary() {
+    document.querySelectorAll('.adlib-field select, #video-quality').forEach(enhanceSelect);
     const btn = document.getElementById('adlib-open-btn');
     if (!btn) return;
     const open = () => {
@@ -1604,6 +1659,7 @@
         activeStatus:  document.getElementById('adlib-status')?.value || 'active',
         mediaType:     document.getElementById('adlib-media')?.value || 'all',
         lang:          document.getElementById('adlib-lang')?.value || '',
+        platform:      document.getElementById('adlib-platform')?.value || '',
         minDays:       parseInt(document.getElementById('adlib-duration')?.value || '0', 10) || 0,
         base,
       });
