@@ -613,13 +613,18 @@
   }
 
   // The Ad Library has its own filter panel instead of the launcher box.
-  function showAdLib(on) {
+  function showAdLib(on, which) {
+    const saved = on && which === 'saved';
     if (dom.launcher) dom.launcher.style.display = on ? 'none' : '';
-    if (dom.adlibSection) dom.adlibSection.style.display = on ? '' : 'none';
-    dom.adlibMenuBtn.classList.toggle('active', on);
+    if (dom.adlibSection) dom.adlibSection.style.display = on && !saved ? '' : 'none';
+    const sv = document.getElementById('saved-section');
+    if (sv) sv.style.display = saved ? '' : 'none';
+    dom.adlibMenuBtn.classList.toggle('active', on && !saved);
+    document.getElementById('saved-menu-btn')?.classList.toggle('active', saved);
     dom.homeBtn.classList.toggle('active', !on);
     for (const id of ['queue-section', 'yt-results']) document.getElementById(id).classList.toggle('off', on);
-    if (on) refreshFacebookLoginStatus();
+    if (on && !saved) refreshFacebookLoginStatus();
+    if (saved) renderSaved();
   }
 
   /* ─── What the popups send back ───────────────────────────────────────────
@@ -1413,6 +1418,7 @@
 
     dom.homeBtn.addEventListener('click', () => showAdLib(false));
     dom.adlibMenuBtn.addEventListener('click', () => showAdLib(true));
+    document.getElementById('saved-menu-btn')?.addEventListener('click', () => showAdLib(true, 'saved'));
 
     bindFolderPicker();
     bindTheme();
@@ -1689,30 +1695,81 @@
     sync();
   }
 
+  /* ─── التجسس على الإعلانات: تاب لكل منصة + محفوظات ─── */
+  const AD_SRC = {
+    facebook: { note: '' },
+    tiktok: { note: 'تيك توك: مصر والخليج من «مركز الإبداع» (أعلى الإعلانات أداءً) · دول أوروبا من مكتبة الإعلانات التجارية الرسمية.' },
+    google: { note: 'جوجل: اكتب دومين المعلن (مثال shop.com) أو سيبها فاضية وابحث جوّه الصفحة · فلتر يوتيوب/بحث/عرض جوّه الموقع.' },
+    snap: { note: 'سناب شات: مفيش مكتبة إعلانات تجارية للدولة دي — المتاح مكتبة الإعلانات السياسية/الأوروبية بس.' },
+  };
+  let adSrc = 'facebook';
+  const SAVED_KEY = 'mg-saved-searches';
+  const loadSaved = () => { try { return JSON.parse(localStorage.getItem(SAVED_KEY) || '[]'); } catch { return []; } };
+  const SRC_NAME = { facebook: 'فيسبوك', tiktok: 'تيك توك', google: 'جوجل', snap: 'سناب شات' };
+
+  function adFilters() {
+    const g = (id) => document.getElementById(id)?.value || '';
+    return { source: adSrc, query: g('adlib-query').trim(), country: g('adlib-country') || 'EG', activeStatus: g('adlib-status'), mediaType: g('adlib-media'), lang: g('adlib-lang'), platform: g('adlib-platform'), minDays: parseInt(g('adlib-duration'), 10) || 0 };
+  }
+
+  function setAdSource(src) {
+    adSrc = AD_SRC[src] ? src : 'facebook';
+    document.querySelectorAll('.adspy-tab').forEach((t) => t.classList.toggle('active', t.dataset.src === adSrc));
+    const fb = adSrc === 'facebook';
+    ['adlib-media', 'adlib-status', 'adlib-lang', 'adlib-platform', 'adlib-duration'].forEach((id) => {
+      const el = document.getElementById(id);
+      const f = el && el.closest('.adlib-field');
+      if (f) f.style.display = fb ? '' : 'none';
+    });
+    const chips = document.getElementById('adlib-chips');
+    if (chips) chips.closest('.adlib-field').style.display = fb ? '' : 'none';
+    const note = document.getElementById('adspy-note');
+    if (note) { note.textContent = AD_SRC[adSrc].note; note.classList.toggle('hidden', !AD_SRC[adSrc].note); }
+    const fbn = document.getElementById('adlib-fb-note'); if (fbn) fbn.style.visibility = fb ? '' : 'hidden';
+    const lbl = document.querySelector('#adlib-open-btn span');
+    if (lbl) lbl.textContent = fb ? 'افتح مكتبة الإعلانات' : 'افتح مكتبة ' + SRC_NAME[adSrc];
+  }
+
+  function renderSaved() {
+    const box = document.getElementById('saved-list');
+    if (!box) return;
+    box.textContent = '';
+    const list = loadSaved();
+    if (!list.length) { const e = document.createElement('div'); e.className = 'saved-empty'; e.textContent = 'مفيش عمليات بحث محفوظة لسه — من «التجسس على الإعلانات» دوس «حفظ البحث».'; box.appendChild(e); return; }
+    list.forEach((it, i) => {
+      const row = document.createElement('div'); row.className = 'saved-row';
+      const t = document.createElement('div'); t.className = 'saved-t';
+      t.textContent = (it.query || 'من غير كلمة') + ' · ' + (SRC_NAME[it.source] || 'فيسبوك') + ' · ' + it.country;
+      t.title = t.textContent;
+      const open = document.createElement('button'); open.className = 'btn'; open.type = 'button'; open.textContent = 'افتح';
+      open.addEventListener('click', () => { runAdSpy(it); });
+      const del = document.createElement('button'); del.className = 'btn'; del.type = 'button'; del.textContent = 'مسح';
+      del.addEventListener('click', () => { const l = loadSaved(); l.splice(i, 1); localStorage.setItem(SAVED_KEY, JSON.stringify(l)); renderSaved(); });
+      row.append(t, open, del); box.appendChild(row);
+    });
+  }
+
+  function runAdSpy(f) {
+    const api = window.electronAPI?.facebook;
+    if (!api) { toast('مكتبة الإعلانات متاحة في تطبيق سطح المكتب بس', 'warning'); return; }
+    if (f.source && f.source !== 'facebook') { api.openAdSpy?.(f); return; }
+    const base = (state.settings.outputDir || '').trim() || batchDefaultDir();
+    api.openAdLibrary({ ...f, base });
+    toast('فتحنا مكتبة الإعلانات — الأزرار بتظهر على كل إعلان', 'info', 5000);
+  }
+
   function bindAdLibrary() {
     document.querySelectorAll('.adlib-field select, #video-quality').forEach(enhanceSelect);
     const ctry = document.getElementById('adlib-country');
     if (ctry) ctry.addEventListener('change', () => applyAdCountry(ctry.value));
     const btn = document.getElementById('adlib-open-btn');
     if (!btn) return;
-    const open = () => {
-      if (!window.electronAPI?.facebook?.openAdLibrary) {
-        toast('مكتبة الإعلانات متاحة في تطبيق سطح المكتب بس', 'warning');
-        return;
-      }
-      const base = (state.settings.outputDir || '').trim() || batchDefaultDir();
-      window.electronAPI.facebook.openAdLibrary({
-        query:        (document.getElementById('adlib-query')?.value || '').trim(),
-        country:       document.getElementById('adlib-country')?.value || 'EG',
-        activeStatus:  document.getElementById('adlib-status')?.value || 'active',
-        mediaType:     document.getElementById('adlib-media')?.value || 'all',
-        lang:          document.getElementById('adlib-lang')?.value || '',
-        platform:      document.getElementById('adlib-platform')?.value || '',
-        minDays:       parseInt(document.getElementById('adlib-duration')?.value || '0', 10) || 0,
-        base,
-      });
-      toast('فتحنا مكتبة الإعلانات — الأزرار بتظهر على كل إعلان', 'info', 5000);
-    };
+    const open = () => runAdSpy(adFilters());
+    document.getElementById('adspy-tabs')?.addEventListener('click', (e) => { const t = e.target.closest('.adspy-tab'); if (t) setAdSource(t.dataset.src); });
+    document.getElementById('adlib-save-btn')?.addEventListener('click', () => {
+      const l = loadSaved(); l.unshift(adFilters()); localStorage.setItem(SAVED_KEY, JSON.stringify(l.slice(0, 100)));
+      toast('اتحفظ البحث — هتلاقيه في «المحفوظات»', 'info');
+    });
     btn.addEventListener('click', open);
     const q = document.getElementById('adlib-query');
     if (q) q.addEventListener('keydown', (e) => { if (e.key === 'Enter') open(); });
