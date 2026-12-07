@@ -613,10 +613,13 @@
   }
 
   // The Ad Library has its own filter panel instead of the launcher box.
-  function showAdLib(on) {
+  function showAdLib(on, which) {
+    const tt = on && which === 'tiktok';
     if (dom.launcher) dom.launcher.style.display = on ? 'none' : '';
-    if (dom.adlibSection) dom.adlibSection.style.display = on ? '' : 'none';
-    dom.adlibMenuBtn.classList.toggle('active', on);
+    if (dom.adlibSection) dom.adlibSection.style.display = on && !tt ? '' : 'none';
+    const ts = document.getElementById('ttads-section'); if (ts) ts.style.display = tt ? '' : 'none';
+    dom.adlibMenuBtn.classList.toggle('active', on && !tt);
+    document.getElementById('ttads-menu-btn')?.classList.toggle('active', tt);
     dom.homeBtn.classList.toggle('active', !on);
     for (const id of ['queue-section', 'yt-results']) document.getElementById(id).classList.toggle('off', on);
     if (on) refreshFacebookLoginStatus();
@@ -1413,6 +1416,18 @@
 
     dom.homeBtn.addEventListener('click', () => showAdLib(false));
     dom.adlibMenuBtn.addEventListener('click', () => showAdLib(true));
+    document.getElementById('ttads-menu-btn')?.addEventListener('click', () => showAdLib(true, 'tiktok'));
+    {
+      const src = document.getElementById('adlib-country'), dst = document.getElementById('ttads-country');
+      if (src && dst) { dst.innerHTML = src.innerHTML; dst.value = 'EG'; enhanceSelect(dst); }
+      document.getElementById('ttads-open-btn')?.addEventListener('click', () => {
+        const api = window.electronAPI?.facebook;
+        if (!api || !api.openTikTokAds) { toast('المكتبة متاحة في تطبيق سطح المكتب بس', 'warning'); return; }
+        const base = (state.settings.outputDir || '').trim() || batchDefaultDir();
+        api.openTikTokAds({ query: (document.getElementById('ttads-query').value || '').trim(), country: dst.value || 'EG', base });
+        toast('فتحنا مكتبة إعلانات تيك توك — دوس «تحميل» على أي إعلان', 'info', 5000);
+      });
+    }
 
     bindFolderPicker();
     bindTheme();

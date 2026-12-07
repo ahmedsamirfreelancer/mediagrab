@@ -44,6 +44,7 @@
       "preload-instagram-embed.js",
       "preload-facebook-embed.js",
       "preload-fb-adlibrary.js",
+      "preload-tiktok-ads.js",
       "preload-pinterest-embed.js",
       "embed/**/*",
       "server/**/*",

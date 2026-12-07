@@ -765,6 +765,27 @@ const EMBED_PLATFORMS = {
   },
 };
 
+// TikTok ads: Creative Center Top Ads (every country) or the commercial Ad
+// Library (EU countries) — the real site in its own window, MediaGrab bar on top.
+EMBED_PLATFORMS.tiktokads = {
+  title: 'مكتبة إعلانات تيك توك — MediaGrab',
+  hosts: ['tiktok.com'],
+  partition: TT_SESSION_PARTITION,
+  idsPlatform: 'tiktok',
+  preload: 'preload-tiktok-ads.js',
+  width: 1180, height: 940, background: '#0b0b14',
+  userAgent: FB_DESKTOP_UA,
+  search: (q) => tiktokAdsUrl({ query: q }),
+  home: () => tiktokAdsUrl({}),
+};
+const TT_EU = ['DE', 'FR', 'ES', 'IT', 'NL', 'PL', 'SE', 'BE', 'AT', 'IE', 'PT', 'GR', 'DK', 'FI', 'CZ', 'RO', 'HU'];
+function tiktokAdsUrl(o) {
+  const q = String(o.query || '').trim();
+  const c = /^[A-Z]{2}$/.test(o.country || '') ? o.country : 'EG';
+  if (TT_EU.includes(c)) return `https://library.tiktok.com/ads?region=${c}&adv_name=${encodeURIComponent(q)}&query_type=1&sort_type=last_shown_date,desc`;
+  return `https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?region=${c}&period=30` + (q ? `&keyword=${encodeURIComponent(q)}` : '');
+}
+
 registerEmbeds({
   getMainWin: () => mainWin,
   serverPort: SERVER_PORT,
@@ -792,6 +813,11 @@ function adLibraryUrl(opts) {
   }
   return `https://www.facebook.com/ads/library/?${params.toString()}`;
 }
+
+ipcMain.handle('tiktok:openAdLibrary', async (_evt, opts) => {
+  opts = opts || {};
+  return openEmbed('tiktokads', { url: tiktokAdsUrl(opts), base: opts.base });
+});
 
 ipcMain.handle('facebook:openAdLibrary', async (_evt, opts) => {
   opts = opts || {};

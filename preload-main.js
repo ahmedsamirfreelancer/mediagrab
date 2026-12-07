@@ -30,6 +30,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
     // Ad Library (spy tool): opens facebook.com/ads/library with filters, and
     // forwards per-ad creative downloads back here.
     openAdLibrary: (opts) => ipcRenderer.invoke('facebook:openAdLibrary', opts),
+    openTikTokAds: (opts) => ipcRenderer.invoke('tiktok:openAdLibrary', opts),
     onAdLibDownload: (cb) => ipcRenderer.on('fb-adlib:download', (_e, data) => cb(data)),
   },
   // TikTok and Pinterest have no login screen of their own here: you log in
