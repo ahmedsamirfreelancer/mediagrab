@@ -108,7 +108,15 @@ const { ipcRenderer } = require('electron');
     // The card sits in a wide flex row: pin the bar over the card's top edge (no layout change).
     if (getComputedStyle(card).position === 'static') card.style.position = 'relative';
     let bar = card.querySelector(':scope > .mg-tt-bar[data-id="' + id + '"]');
-    const place = (b) => { b.style.left = a.offsetLeft + 8 + 'px'; b.style.top = a.offsetTop + 8 + 'px'; b.style.width = Math.max(80, a.offsetWidth - 16) + 'px'; };
+    // Pin to the top-left corner of the card's media block (first tall box in the card).
+    const place = (b) => {
+      const cr = card.getBoundingClientRect();
+      let t = null;
+      for (const d of card.querySelectorAll('div')) { const r = d.getBoundingClientRect(); if (r.width > 100 && r.height > 150) { t = r; break; } }
+      const r = t || a.getBoundingClientRect();
+      b.style.left = (r.left - cr.left + 8) + 'px'; b.style.top = (r.top - cr.top + 8) + 'px';
+      b.style.width = Math.min(120, Math.max(80, r.width - 16)) + 'px';
+    };
     if (bar) { place(bar); return; }
     card.querySelectorAll(':scope > .mg-tt-bar').forEach((b) => b.remove());
     bar = document.createElement('div');

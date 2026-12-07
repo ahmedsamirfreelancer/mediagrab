@@ -97,6 +97,9 @@ function createWindow(key, p, url, { guest = false } = {}) {
   });
 
   if (p.userAgent) { try { win.webContents.setUserAgent(p.userAgent); } catch {} }
+  // Sites that scale their layout with the viewport (TikTok Creative Center) look huge in a
+  // small window: render them at p.zoom so cards/filters get their normal size.
+  if (p.zoom) { const z = () => { try { win.webContents.setZoomFactor(p.zoom); } catch {} }; win.webContents.on('dom-ready', z); win.webContents.on('did-navigate', z); }
   if (p.onNavigate) {
     win.webContents.on('did-navigate', () => {
       Promise.resolve(p.onNavigate(win)).catch(() => {});

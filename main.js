@@ -773,7 +773,7 @@ EMBED_PLATFORMS.tiktokads = {
   partition: TT_SESSION_PARTITION,
   idsPlatform: 'tiktok',
   preload: 'preload-tiktok-ads.js',
-  width: 1180, height: 940, background: '#0b0b14',
+  width: 1500, height: 960, zoom: 0.7, background: '#0b0b14',
   userAgent: FB_DESKTOP_UA,
   search: (q) => tiktokAdsUrl({ query: q }),
   home: () => tiktokAdsUrl({}),
