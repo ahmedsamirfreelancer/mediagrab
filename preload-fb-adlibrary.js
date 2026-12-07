@@ -430,8 +430,10 @@ const { setLabel } = require('./preload-icons.js');
       const cur = new URL(location.href);
       cur.searchParams.set('q', name);
       cur.searchParams.set('search_type', 'keyword_unordered');
-      location.href = cur.toString();
-    } catch {}
+      // Separate window: the current search + scroll position stay untouched.
+      ipcRenderer.invoke('embed:open', 'adlibrary', { url: cur.toString() });
+      toast('فتحنا إعلانات الصفحة في نافذة جديدة');
+    } catch (e) { console.error('[MediaGrab] openSamePageAds', e && e.message); }
   }
 
   /* ── toolbar ───────────────────────────────────────────────────────────── */
