@@ -12,7 +12,7 @@ const { searchByImage } = require('./embed/lens');
 // so dev mode wouldn't see the cookies/settings the installed copy already has.
 app.setName('MediaGrab');
 // A fixed id makes Windows keep the taskbar/Start icon tied to this app (and refresh it).
-if (process.platform === 'win32') app.setAppUserModelId('com.arqami.mediagrab');
+if (process.platform === 'win32') app.setAppUserModelId(app.isPackaged ? 'com.arqami.mediagrab' : 'com.arqami.mediagrab.dev');
 
 let serverProcess = null;
 let mainWin = null;
