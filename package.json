@@ -1,7 +1,7 @@
 {
   "name": "mediagrab",
-  "version": "1.3.10",
-  "description": "MediaGrab — Multi-platform video downloader",
+  "version": "1.3.11",
+  "description": "MediaGrab â€” Multi-platform video downloader",
   "main": "main.js",
   "author": "Ahmed",
   "license": "MIT",

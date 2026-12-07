@@ -97,6 +97,18 @@ function createWindow(key, p, url, { guest = false } = {}) {
   });
 
   if (p.userAgent) { try { win.webContents.setUserAgent(p.userAgent); } catch {} }
+  // A click that makes the site call window.open() must land in a window that LOADS the
+  // target (same session + toolbar) — the default child window stays blank white.
+  win.webContents.setWindowOpenHandler(({ url: target }) => {
+    const u = String(target || '');
+    if (!/^https?:\/\//i.test(u)) return { action: 'deny' };
+    let host = '';
+    try { host = new URL(u).hostname; } catch {}
+    const ours = (p.hosts || []).some((h) => host === h || host.endsWith('.' + h));
+    if (ours) setImmediate(() => createWindow(key, p, u, { guest }));
+    else shell.openExternal(u).catch(() => {});
+    return { action: 'deny' };
+  });
   // Sites that scale their layout with the viewport (TikTok Creative Center) look huge in a
   // small window: render them at p.zoom so cards/filters get their normal size.
   if (p.zoom) { const z = () => { try { win.webContents.setZoomFactor(p.zoom); } catch {} }; win.webContents.on('dom-ready', z); win.webContents.on('did-navigate', z); }

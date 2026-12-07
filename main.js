@@ -11,6 +11,7 @@ const { searchByImage } = require('./embed/lens');
 // package.json) while the installer uses %APPDATA%/MediaGrab (productName),
 // so dev mode wouldn't see the cookies/settings the installed copy already has.
 app.setName('MediaGrab');
+if (process.env.MEDIAGRAB_USERDATA) app.setPath('userData', process.env.MEDIAGRAB_USERDATA); // isolated test runs
 // A fixed id makes Windows keep the taskbar/Start icon tied to this app (and refresh it).
 if (process.platform === 'win32') app.setAppUserModelId(app.isPackaged ? 'com.arqami.mediagrab' : 'com.arqami.mediagrab.dev');
 
@@ -639,7 +640,7 @@ const IG_MOBILE_UA = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.3
 
 const FB_MOBILE_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1';
 // Ad Library wants the DESKTOP grid layout, not the mobile single column.
-const FB_DESKTOP_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';
+const FB_DESKTOP_UA = `Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${process.versions.chrome.split('.')[0]}.0.0.0 Safari/537.36`; // same major as the bundled Chromium, so sites pick codecs it really supports
 
 /* ─── The popup registry ────────────────────────────────────────────────────
  * What differs between platforms, in one table: where its session lives, which
