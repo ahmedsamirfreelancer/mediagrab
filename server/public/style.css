@@ -266,3 +266,10 @@ select{cursor:pointer}
 .mgs-opt{padding:8px 10px;border-radius:4px;cursor:pointer;font-size:14px;color:var(--soft);display:flex;align-items:center;justify-content:space-between;gap:8px}
 .mgs-opt:hover,.mgs-opt.hl{background:var(--hover)}
 .mgs-opt.sel{background:var(--acc-soft);color:var(--acc);font-weight:700}
+
+/* polish (07/12): لمسة جمال خفيفة بالمتغيّرات الموحّدة — ظل ناعم + حواف + hover · متوافقة مع الداكن */
+html[data-polish][data-theme="dark"] body{background:var(--page)}
+.launch-card,.queue-list,.adlib-card,.yt-card{box-shadow:var(--pl-shadow-1);border-radius:var(--pl-r-lg);transition:box-shadow var(--pl-dur),border-color var(--pl-dur)}
+.launch-card:hover,.adlib-card:hover,.yt-card:hover{box-shadow:var(--pl-shadow-2);border-color:var(--line2)}
+.modal,.folder-pop,.toast{box-shadow:var(--pl-shadow-3);border-radius:var(--pl-r-lg)}
+.btn-primary:active,.btn-secondary:active{transform:translateY(1px)}

@@ -1,0 +1,45 @@
+/* polish.css — «باقة الجمال» الموحّدة (أحمد 07/12) · مستخرجة من صفحة الدخول الموحّدة + أرقامي · يعتمد على ../brand-tokens.css (حمّله قبله)
+   طريقة التفعيل: <html data-polish> (الطبقة الناعمة تتطبّق على كل الصفحة) + كلاسات opt-in للوحة الجمالية والكارت.
+   ⛔ ما بتغيّرش أي وظيفة/تخطيط/ألوان هوية — بس: ظل ناعم · حواف · حلقة تركيز · انتقالات · لوحة داكنة بتدرّج · دخول متدرّج. */
+:root{
+  --pl-r:10px;--pl-r-lg:14px;--pl-line:#e3e1da;--pl-line-strong:#cfcdc4;
+  --pl-shadow-1:0 1px 2px rgba(31,44,74,.05);
+  --pl-shadow-2:0 1px 2px rgba(31,44,74,.05),0 6px 18px -8px rgba(31,44,74,.14);
+  --pl-shadow-3:0 2px 4px rgba(31,44,74,.06),0 18px 40px -16px rgba(31,44,74,.22);
+  --pl-focus:0 0 0 3px rgba(34,87,196,.16);--pl-ring:3px solid rgba(34,87,196,.28);
+  --pl-ease:cubic-bezier(.2,.7,.2,1);--pl-dur:.16s;
+}
+/* 1) لمسة اللون: أرضية ورق دافية بدل الأبيض الصريح */
+html[data-polish] body{background:var(--brand-paper,#fafaf8);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+/* 2) حلقة التركيز + انتقال ناعم لكل تفاعلي (بدل الخط الأسود/الافتراضي) */
+html[data-polish] :where(a,button,[role=button],input,select,textarea,summary):focus-visible{outline:var(--pl-ring);outline-offset:2px;border-radius:var(--pl-r)}
+html[data-polish] :where(button,[role=button],a,input,select,textarea){transition:background-color var(--pl-dur),border-color var(--pl-dur),box-shadow var(--pl-dur),color var(--pl-dur),transform var(--pl-dur) var(--pl-ease)}
+html[data-polish] :where(input:not([type=checkbox]):not([type=radio]),select,textarea):focus{border-color:var(--brand-blue,#2257c4);box-shadow:var(--pl-focus);outline:none}
+/* 3) كروت: حد رفيع + ظل خفيف يعلى عند hover (opt-in: .pl-card) */
+.pl-card{background:#fff;border:1px solid var(--pl-line);border-radius:var(--pl-r-lg);box-shadow:var(--pl-shadow-1);transition:box-shadow var(--pl-dur),border-color var(--pl-dur),transform var(--pl-dur) var(--pl-ease)}
+.pl-card.pl-hover:hover,a.pl-card:hover{box-shadow:var(--pl-shadow-2);border-color:var(--pl-line-strong)}
+.pl-pop{background:#fff;border:1px solid var(--pl-line);border-radius:var(--pl-r-lg);box-shadow:var(--pl-shadow-3)}  /* مودال · قايمة منسدلة · تولتيب */
+/* 4) زرار أساسي بحركة ضغط خفيفة */
+.pl-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:0 18px;border-radius:var(--pl-r);border:1px solid var(--pl-line);background:#fff;color:var(--brand-navy,#1f2c4a);font:inherit;font-weight:600;cursor:pointer}
+.pl-btn:hover{background:var(--brand-paper-2,#f5f4f0);border-color:var(--pl-line-strong)}
+.pl-btn:active{transform:translateY(1px)}
+.pl-btn.pl-primary{background:var(--brand-blue,#2257c4);border-color:var(--brand-blue,#2257c4);color:#fff;box-shadow:0 1px 2px rgba(34,87,196,.3),inset 0 1px 0 rgba(255,255,255,.14)}
+.pl-btn.pl-primary:hover{background:var(--brand-blue-deep,#1b4f99);border-color:var(--brand-blue-deep,#1b4f99)}
+/* 5) اللوحة الجمالية الداكنة (كحلي + توهّج أزرق + شبكة باهتة + شرطات الأصفر) — ترحيب · هيرو · أعلى صفحة فاضية */
+.pl-hero{position:relative;overflow:hidden;isolation:isolate;background:var(--brand-navy,#1f2c4a);color:#fff;border-radius:var(--pl-r-lg);padding:32px}
+.pl-hero::before{content:"";position:absolute;inset:0;z-index:-1;opacity:.5;background:radial-gradient(circle at 85% 10%,rgba(143,179,245,.35),transparent 45%),radial-gradient(circle at 5% 95%,rgba(34,87,196,.55),transparent 50%)}
+.pl-hero::after{content:"";position:absolute;inset:0;z-index:-1;opacity:.07;background-image:linear-gradient(rgba(255,255,255,.9) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.9) 1px,transparent 1px);background-size:44px 44px;-webkit-mask-image:linear-gradient(to bottom,#000,transparent 75%);mask-image:linear-gradient(to bottom,#000,transparent 75%)}
+.pl-hero h2,.pl-hero h1{margin:0;font-weight:700;line-height:1.4;overflow-wrap:anywhere}
+.pl-hero p{margin:10px 0 0;color:rgba(255,255,255,.72)}
+.pl-dots{display:flex;gap:8px;margin-top:22px}.pl-dots i{width:28px;height:4px;border-radius:4px;background:rgba(255,255,255,.28)}.pl-dots i:first-child{background:var(--brand-yellow,#e0a850)}
+/* 6) أيقونة/لوجو في مربع مدوّر */
+.pl-logo{flex:none;width:36px;height:36px;border-radius:var(--pl-r);background:var(--brand-blue,#2257c4);display:grid;place-items:center;color:#fff;overflow:hidden}
+/* 7) دخول متدرّج للعناصر (opt-in: .pl-in على الحاوية — الأبناء بيظهروا واحد ورا التاني) */
+@keyframes pl-rise{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.pl-in>*{animation:pl-rise .25s var(--pl-ease) both}.pl-in>*:nth-child(2){animation-delay:.04s}.pl-in>*:nth-child(3){animation-delay:.08s}.pl-in>*:nth-child(4){animation-delay:.12s}.pl-in>*:nth-child(n+5){animation-delay:.16s}
+/* 8) صفوف الجدول: تظليل ناعم عند hover (opt-in: .pl-rows على table) */
+.pl-rows tbody tr{transition:background-color var(--pl-dur)}.pl-rows tbody tr:hover{background:var(--brand-blue-soft,#ebf0fa)}
+/* 9) شارة ناعمة */
+.pl-chip{display:inline-flex;align-items:center;gap:6px;min-height:22px;padding:0 9px;border-radius:999px;background:var(--brand-blue-soft,#ebf0fa);color:var(--brand-blue,#2257c4);font-size:13px;font-weight:600;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pl-chip.pl-warn{background:var(--brand-yellow-soft,#fdf1dc);color:var(--brand-yellow-ink,#9a620e)}
+@media (prefers-reduced-motion:reduce){.pl-in>*{animation:none}html[data-polish] *{transition-duration:.01s!important}.pl-card.pl-hover:hover,a.pl-card:hover{transform:none}}
