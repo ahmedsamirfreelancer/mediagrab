@@ -805,11 +805,6 @@ ipcMain.on('fb-adlib:download', (_evt, payload) => {
   if (mainWin && hasWork) mainWin.webContents.send('fb-adlib:download', payload);
 });
 
-// Ad Library results (cards + winner index) -> main window.
-ipcMain.on('fb-adlib:results', (_evt, payload) => {
-  if (mainWin && payload && Array.isArray(payload.items)) mainWin.webContents.send('fb-adlib:results', payload);
-});
-
 // Ad-spy sources other than Facebook: only the platforms' own public libraries.
 const EU = ['DE', 'FR', 'ES', 'IT', 'NL', 'PL', 'SE', 'BE', 'AT', 'IE', 'PT', 'GR', 'DK', 'FI', 'CZ', 'RO', 'HU'];
 function adSpyUrl(o) {
@@ -827,7 +822,7 @@ function adSpyUrl(o) {
   return '';
 }
 ipcMain.handle('adspy:open', async (_evt, o) => {
-  try { const u = (o && /^https:\/\/www\.facebook\.com\/ads\/library\/\?id=\d+$/.test(o.openUrl || '')) ? o.openUrl : adSpyUrl(o || {}); if (u) await openInChrome(u); return { success: !!u, url: u }; }
+  try { const u = adSpyUrl(o || {}); if (u) await openInChrome(u); return { success: !!u, url: u }; }
   catch (e) { return { success: false, error: e.message }; }
 });
 

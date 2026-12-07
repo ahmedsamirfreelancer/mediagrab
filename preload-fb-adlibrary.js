@@ -239,8 +239,7 @@ const { setLabel } = require('./preload-icons.js');
         const media = [];
         vids.forEach((v) => { const u = v.hd || v.sd; if (u) media.push({ kind: 'video', url: u, hd: !!v.hd }); });
         if (!media.length) imgs.forEach((v) => { const u = v.o || v.r; if (u) media.push({ kind: 'image', url: u, hd: !!v.o }); });
-        const cc = /"collation_count":(\d+)/.exec(chunk), ed = /"end_date":(\d+)/.exec(chunk), pn = /"page_name":"((?:[^"\\]|\\.)*)"/.exec(chunk), ia = /"is_active":(true|false)/.exec(chunk);
-        if (media.length && !store[m[1]]) { store[m[1]] = { media, start: sd ? Number(sd[1]) : 0, end: ed ? Number(ed[1]) : 0, copies: cc ? Number(cc[1]) : 1, page: pn ? dec(pn[1]) : '', active: ia ? ia[1] === 'true' : null }; changed = true; }
+        if (media.length && !store[m[1]]) { store[m[1]] = { media, start: sd ? Number(sd[1]) : 0 }; changed = true; }
       });
       if (changed) {
         if (!node) { node = document.createElement('div'); node.id = 'mg-media-store'; node.hidden = true; (document.documentElement).appendChild(node); }
@@ -266,48 +265,6 @@ const { setLabel } = require('./preload-icons.js');
       const all = n ? JSON.parse(n.textContent || '{}') : {};
       return all[id] || null;
     } catch (e) { return null; }
-  }
-
-  /* winner index = days running x creative copies (log-scaled) */
-  function winnerOf(id) {
-    const h = hdMedia(id);
-    if (!h || !h.start) return null;
-    const end = h.end && h.active === false ? h.end : Math.floor(Date.now() / 1000);
-    const days = Math.max(1, Math.round((end - h.start) / 86400));
-    const copies = Math.max(1, h.copies || 1);
-    const score = Math.round(days * (1 + Math.log2(copies)));
-    const tier = score >= 90 ? 3 : score >= 40 ? 2 : score >= 15 ? 1 : 0;
-    return { days, copies, score, tier, active: h.active };
-  }
-  const TIER_LABEL = ['\u062c\u062f\u064a\u062f', '\u0648\u0627\u0639\u062f', '\u0642\u0648\u064a', '\u0648\u064a\u0646\u0631'];
-  const TIER_COLOR = ['#6b6b66', '#b45309', '#c2410c', '#15803d'];
-  function decorateWinner(id, bar) {
-    const w = winnerOf(id);
-    let el = bar.querySelector(':scope > .mg-win');
-    if (!w) { if (el) el.remove(); return; }
-    if (!el) {
-      el = document.createElement('div'); el.className = 'mg-win';
-      el.style.cssText = 'flex:1 0 100%;display:flex;align-items:center;gap:8px;font:600 12px/1.3 system-ui,Segoe UI,Tahoma;direction:rtl;';
-      bar.prepend(el);
-    }
-    const t = (w.tier === 3 ? '\ud83c\udfc6 ' : '') + TIER_LABEL[w.tier] + ' \u00b7 ' + w.days + ' \u064a\u0648\u0645 \u00b7 ' + w.copies + ' \u0646\u0633\u062e\u0629 \u00b7 ' + w.score;
-    if (el.textContent !== t) el.textContent = t;
-    el.style.color = TIER_COLOR[w.tier];
-  }
-  let lastSig = '';
-  function pushResults(found) {
-    try {
-      const items = found.map(({ id, card }) => {
-        const d = readCard(card, id), w = winnerOf(id), h = hdMedia(id);
-        const v = card.querySelector('video');
-        const hdl = h ? h.media.filter((m, i, a) => a.findIndex((x) => x.url === m.url) === i).map((m) => ({ kind: m.kind, url: m.url })) : [];
-        return { id, kind: d.kind, thumb: d.kind === 'video' ? ((v && v.poster) || pickImageSrc(card) || '') : d.media, text: (d.text || '').slice(0, 400), landing: d.landing || '', advertiser: (d.advertiser && d.advertiser.name) || (h && h.page) || '', days: w ? w.days : 0, copies: w ? w.copies : 1, score: w ? w.score : 0, tier: w ? w.tier : 0, start: h ? h.start : 0, active: h ? h.active : null, media: hdl, fallback: d.media };
-      });
-      const sig = items.map((i) => i.id + ':' + i.score + ':' + (i.thumb ? 1 : 0)).join(',');
-      if (sig === lastSig) return;
-      lastSig = sig;
-      ipcRenderer.send('fb-adlib:results', { q: new URL(location.href).searchParams.get('q') || '', items });
-    } catch (e) {}
   }
 
   function dateStamp(sec) {
@@ -682,12 +639,7 @@ const { setLabel } = require('./preload-icons.js');
       const live = new Set(found.map((f) => String(f.id)));
       // Bars whose ad is gone (Facebook re-rendered/virtualised it) must not linger.
       document.querySelectorAll('.mg-card-bar').forEach((b) => { if (!live.has(b.getAttribute('data-adid'))) b.remove(); });
-      for (const { id, card } of found) {
-        injectCardOverlay(id, card);
-        const bar = card.querySelector(':scope > .mg-card-bar[data-adid="' + id + '"]');
-        if (bar) decorateWinner(id, bar);
-      }
-      pushResults(found);
+      for (const { id, card } of found) injectCardOverlay(id, card);
     } catch {}
   }
 

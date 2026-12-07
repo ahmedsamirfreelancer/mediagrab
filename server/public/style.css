@@ -281,23 +281,3 @@ select{cursor:pointer}
 .saved-row .saved-m{font-size:12px;color:var(--mut)}
 .saved-empty{padding:24px;text-align:center;color:var(--mut)}
 @media (max-width:760px){.nav-group{display:none}}
-
-/* ad results cards + winner index */
-.adres-bar{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;margin:4px 0 12px}
-.adres-sort{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mut)}
-.adres-sort select{height:34px;border:1px solid var(--line2);border-radius:var(--r);background:var(--bg);padding:0 10px;font-size:14px;color:var(--ink)}
-.adres-count{font-size:13px;color:var(--mut);margin-inline-start:auto;padding-bottom:8px}
-.adres-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
-.adres-card{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:var(--r);background:var(--bg);overflow:hidden;min-width:0}
-.adres-thumb{position:relative;aspect-ratio:1/1;background:var(--line);display:flex;align-items:center;justify-content:center;color:var(--mut);font-size:13px;overflow:hidden}
-.adres-thumb img{width:100%;height:100%;object-fit:cover;display:block}
-.adres-kind{position:absolute;top:8px;inset-inline-start:8px;background:rgba(0,0,0,.62);color:#fff;border-radius:999px;padding:2px 9px;font-size:11px}
-.adres-win{position:absolute;top:8px;inset-inline-end:8px;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700;color:#fff;background:#6b6b66}
-.adres-win.t1{background:#b45309}.adres-win.t2{background:#c2410c}.adres-win.t3{background:#15803d}
-.adres-body{padding:10px;display:flex;flex-direction:column;gap:6px;min-width:0;flex:1;text-align:center}
-.adres-adv{font-weight:700;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.adres-stats{display:flex;justify-content:center;gap:10px;font-size:12px;color:var(--soft);flex-wrap:wrap}
-.adres-text{font-size:12px;color:var(--mut);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;min-height:3.6em}
-.adres-acts{display:flex;gap:6px;margin-top:auto}
-.adres-acts .btn{flex:1;min-width:0;height:34px;padding:0 8px;font-size:13px}
-.adres-empty{grid-column:1/-1;text-align:center;color:var(--mut);padding:28px 8px;font-size:14px}
