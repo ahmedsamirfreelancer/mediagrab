@@ -56,13 +56,13 @@ const { ipcRenderer } = require('electron');
     bar.className = 'mg-tt-bar'; bar.setAttribute('data-id', id);
     bar.style.cssText = 'display:flex;gap:6px;padding:8px;width:100%;box-sizing:border-box;direction:rtl;position:relative;z-index:5';
     const dl = document.createElement('button');
-    dl.textContent = done.has(id) ? '✓ في الطابور' : '⬇ تحميل';
+    styleDl(dl, done.has(id));
     dl.style.cssText = 'flex:1;height:36px;border:0;border-radius:8px;background:' + (done.has(id) ? '#16a34a' : '#2257c4') + ';color:#fff;font:700 14px system-ui,Tahoma;cursor:pointer';
     dl.addEventListener('click', (e) => {
       e.preventDefault(); e.stopPropagation();
       const cur = videoSrc(v) || src;
       ipcRenderer.send('fb-adlib:download', { folder: folder(), items: [{ id, kind: 'video', downloadUrl: cur, advertiser: 'tiktok-ads', title: 'tiktok_ad_' + id }] });
-      done.add(id); dl.textContent = '✓ في الطابور'; dl.style.background = '#16a34a';
+      done.add(id); styleDl(dl, true);
       toast('ضفنا الإعلان للطابور');
     }, true);
     bar.appendChild(dl);
@@ -84,18 +84,25 @@ const { ipcRenderer } = require('electron');
     return k ? o[k] : '';
   }
 
+  // Same calm pill as the Facebook library strip: brand blue, soft green once queued.
+  function styleDl(dl, isDone) {
+    dl.textContent = isDone ? '✓ اتحمّل' : '⬇ تحميل';
+    dl.style.cssText = 'flex:1;height:30px;border-radius:6px;font:700 13px system-ui,Tahoma;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.25);border:1px solid '
+      + (isDone ? '#bfe3cb;background:#e8f6ed;color:#15803d' : '#2257c4;background:#2257c4;color:#fff');
+  }
+
   async function downloadAd(id, href, btn) {
     btn.textContent = '...';
     try {
       const html = await (await fetch(href, { credentials: 'include' })).text();
       const url = parseVideoUrl(html);
-      if (!url) { btn.textContent = '\u2b07 \u062a\u062d\u0645\u064a\u0644'; toast('\u0645\u0641\u064a\u0634 \u0641\u064a\u062f\u064a\u0648 \u0644\u0644\u0625\u0639\u0644\u0627\u0646 \u062f\u0647', '#b91c1c'); return; }
+      if (!url) { styleDl(btn, false); toast('\u0645\u0641\u064a\u0634 \u0641\u064a\u062f\u064a\u0648 \u0644\u0644\u0625\u0639\u0644\u0627\u0646 \u062f\u0647', '#b91c1c'); return; }
       ipcRenderer.send('fb-adlib:download', { folder: folder(), items: [{ id, kind: 'video', downloadUrl: url, advertiser: 'tiktok-ads', title: 'tiktok_ad_' + id }] });
-      done.add(id); btn.textContent = '\u2713 \u0641\u064a \u0627\u0644\u0637\u0627\u0628\u0648\u0631'; btn.style.background = '#16a34a';
+      done.add(id); styleDl(btn, true);
       toast('\u0636\u0641\u0646\u0627 \u0627\u0644\u0625\u0639\u0644\u0627\u0646 \u0644\u0644\u0637\u0627\u0628\u0648\u0631');
     } catch (e) {
       console.warn('[ttads] download failed', e && e.message);
-      btn.textContent = '\u2b07 \u062a\u062d\u0645\u064a\u0644'; toast('\u0645\u0642\u062f\u0631\u062a\u0634 \u0623\u062d\u0645\u0651\u0644 \u0627\u0644\u0625\u0639\u0644\u0627\u0646', '#b91c1c');
+      styleDl(btn, false); toast('\u0645\u0642\u062f\u0631\u062a\u0634 \u0623\u062d\u0645\u0651\u0644 \u0627\u0644\u0625\u0639\u0644\u0627\u0646', '#b91c1c');
     }
   }
 
@@ -124,8 +131,7 @@ const { ipcRenderer } = require('electron');
     bar.style.cssText = 'display:flex;position:absolute;box-sizing:border-box;direction:rtl;z-index:5';
     place(bar);
     const dl = document.createElement('button');
-    dl.textContent = done.has(id) ? '\u2713 \u0641\u064a \u0627\u0644\u0637\u0627\u0628\u0648\u0631' : '\u2b07 \u062a\u062d\u0645\u064a\u0644';
-    dl.style.cssText = 'flex:1;height:34px;border:0;border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,.35);background:' + (done.has(id) ? '#16a34a' : '#2257c4') + ';color:#fff;font:700 14px system-ui,Tahoma;cursor:pointer';
+    styleDl(dl, done.has(id));
     dl.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); downloadAd(id, a.href, dl); }, true);
     bar.appendChild(dl);
     card.appendChild(bar);

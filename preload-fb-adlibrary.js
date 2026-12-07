@@ -18,7 +18,7 @@
  * reuses the existing 'embed:*' handlers since the platform is still FB.
  */
 const { ipcRenderer, webFrame } = require('electron');
-const { setLabel } = require('./preload-icons.js');
+const { setLabel, svgIcon } = require('./preload-icons.js');
 
 (function () {
   const CARD_FLAG = 'mgAdCard';        // dataset flag marking a processed card
@@ -301,10 +301,17 @@ const { setLabel } = require('./preload-icons.js');
     return out.length;
   }
 
+  // Calm, small download pill: brand blue, or soft green once downloaded.
+  function styleDl(dl, done) {
+    dl.replaceChildren(svgIcon(done ? 'check' : 'download', 15), document.createTextNode(done ? 'اتحمّل' : 'تحميل'));
+    dl.style.cssText = 'display:inline-flex;align-items:center;gap:0;height:30px;padding:0 12px;border-radius:6px;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap;flex:none;border:1px solid '
+      + (done ? '#bfe3cb;background:#e8f6ed;color:#15803d;' : '#2257c4;background:#2257c4;color:#fff;');
+  }
+
   function markDone(id) {
     downloadedSet.add(String(id));
     const dl = document.querySelector('.mg-card-dl[data-adid="' + id + '"]');
-    if (dl) { setLabel(dl, '✓ اتحمّل'); dl.style.background = '#16a34a'; }
+    if (dl) styleDl(dl, true);
     const cb = document.querySelector('.mg-card-sel[data-adid="' + id + '"]');
     if (cb) cb.checked = false;
   }
@@ -315,7 +322,7 @@ const { setLabel } = require('./preload-icons.js');
     // One bar per ad id, inside THIS card. Facebook re-renders cards and our
     // card-resolution can pick a different ancestor between ticks, so the flag
     // on the element is not enough: dedupe by ad id and drop stale/stray bars.
-    const mine = card.querySelector(':scope > .mg-card-bar[data-adid="' + id + '"]');
+    const mine = card.querySelector('.mg-card-bar[data-adid="' + id + '"]');
     const all = document.querySelectorAll('.mg-card-bar[data-adid="' + id + '"]');
     if (mine && all.length === 1) return;
     all.forEach((b) => b.remove());
@@ -323,104 +330,82 @@ const { setLabel } = require('./preload-icons.js');
     const bar = document.createElement('div');
     bar.className = 'mg-card-bar';
     bar.setAttribute('data-adid', id);
-    // In the card's own flow, under the ad: never floats over Facebook's page.
-    bar.style.cssText = 'display:flex;flex-wrap:wrap;align-items:center;gap:6px;width:100%;max-width:100%;box-sizing:border-box;margin-top:auto;padding:8px;border-top:1px solid #ebe9e4;direction:rtl;';
-    const more = document.createElement('div');
-    more.className = 'mg-card-more';
-    more.style.cssText = 'display:none;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;width:100%;';
+    // One thin tool strip at the END of the card, in its own flow: same width and
+    // edges as the card, never floats over Facebook's page and never pushes a menu.
+    bar.style.cssText = 'display:flex;align-items:center;gap:2px;width:100%;max-width:100%;height:42px;box-sizing:border-box;margin-top:auto;padding:0 10px;border-top:1px solid #e4e6eb;background:#fff;direction:rtl;';
+
+    const cb = document.createElement('input');
+    cb.type = 'checkbox';
+    cb.className = 'mg-card-sel';
+    cb.setAttribute('data-adid', id);
+    cb.style.cssText = 'width:18px;height:18px;margin:0 0 0 8px;cursor:pointer;accent-color:#2257c4;display:none;';
+    cb.addEventListener('click', (e) => e.stopPropagation(), true);
+    cb.addEventListener('change', updateSelCount);
 
     const data = () => readCard(card, id);
 
     const dl = document.createElement('button');
     dl.className = 'mg-card-dl';
     dl.setAttribute('data-adid', id);
-    dl.style.cssText = chip(downloadedSet.has(String(id)) ? '#16a34a' : '#2257c4');
-    setLabel(dl, downloadedSet.has(String(id)) ? '✓ اتحمّل' : '⬇ تحميل');
+    styleDl(dl, downloadedSet.has(String(id)));
     dl.title = 'حمّل إبداع الإعلان (صورة/فيديو)';
     dl.addEventListener('click', (e) => {
       e.preventDefault(); e.stopPropagation();
       const n = sendDownload([data()]);
-      if (n) { setLabel(dl, '✓ في الطابور'); dl.style.background = '#16a34a'; markDone(id); }
+      if (n) markDone(id);
     }, true);
-    const txt = document.createElement('button');
-    txt.style.cssText = chip('#f4f3ef');
-    setLabel(txt, '📋 نص');
-    txt.title = 'انسخ نص الإعلان';
-    txt.addEventListener('click', (e) => {
-      e.preventDefault(); e.stopPropagation();
-      const d = data();
-      if (copyText(d.text)) toast('اتنسخ نص الإعلان'); else toast('مفيش نص', '#b91c1c');
-    }, true);
-    more.appendChild(txt);
 
-    const adBtn = document.createElement('button');
-    adBtn.style.cssText = chip('#f4f3ef');
-    setLabel(adBtn, '🔎 إعلان');
-    adBtn.title = 'افتح الإعلان نفسه في المتصفح (تشوف تفاصيله)';
-    adBtn.addEventListener('click', (e) => {
-      e.preventDefault(); e.stopPropagation();
-      openExternal(adPermalink(id));
-      toast('فتحنا الإعلان في المتصفح');
-    }, true);
-    more.appendChild(adBtn);
+    // Icon-only action: tooltip on hover, turns into a green check for a moment on click.
+    const iconBtn = (icon, title, onClick) => {
+      const b = document.createElement('button');
+      b.className = 'mg-ic';
+      b.title = title;
+      b.setAttribute('aria-label', title);
+      b.appendChild(svgIcon(icon, 17));
+      b.addEventListener('click', (e) => {
+        e.preventDefault(); e.stopPropagation();
+        if (onClick() === false) return;
+        b.replaceChildren(svgIcon('check', 17));
+        b.classList.add('mg-ok');
+        setTimeout(() => { b.replaceChildren(svgIcon(icon, 17)); b.classList.remove('mg-ok'); }, 1300);
+      }, true);
+      return b;
+    };
+    const noLanding = () => { toast('الإعلان ده مفيهوش رابط موقع', '#b91c1c'); return false; };
 
-    const link = document.createElement('button');
-    link.style.cssText = chip('#f4f3ef');
-    setLabel(link, '🔗 لاند');
-    link.title = 'انسخ رابط صفحة الهبوط (الموقع)';
-    link.addEventListener('click', (e) => {
-      e.preventDefault(); e.stopPropagation();
-      const d = data();
-      if (d.landing && copyText(d.landing)) toast('اتنسخ رابط اللاند: ' + d.landing.slice(0, 40) + '…');
-      else toast('الإعلان ده مفيهوش رابط موقع', '#b91c1c');
-    }, true);
-    more.appendChild(link);
-
-    const openLand = document.createElement('button');
-    openLand.style.cssText = chip('#f4f3ef');
-    setLabel(openLand, '🌐 افتح');
-    openLand.title = 'افتح موقع الهبوط في المتصفح (كروم)';
-    openLand.addEventListener('click', (e) => {
-      e.preventDefault(); e.stopPropagation();
-      const d = data();
-      if (d.landing) { openExternal(d.landing); toast('فتحنا الموقع في المتصفح'); }
-      else toast('الإعلان ده مفيهوش رابط موقع', '#b91c1c');
-    }, true);
-    more.appendChild(openLand);
-
-    const page = document.createElement('button');
-    page.style.cssText = chip('#f4f3ef');
-    setLabel(page, '📑 الصفحة');
-    page.title = 'كل إعلانات نفس الصفحة';
-    page.addEventListener('click', (e) => {
-      e.preventDefault(); e.stopPropagation();
-      const adv = data().advertiser;
-      if (!adv || !adv.name) { toast('معرفتش اسم الصفحة', '#b91c1c'); return; }
-      openSamePageAds(adv.name);
-    }, true);
-    more.appendChild(page);
-
-    const cb = document.createElement('input');
-    cb.type = 'checkbox';
-    cb.className = 'mg-card-sel';
-    cb.setAttribute('data-adid', id);
-    cb.style.cssText = 'grid-column:1/-1;justify-self:start;width:22px;height:22px;margin:0;cursor:pointer;accent-color:#2257c4;display:none;';
-    cb.addEventListener('click', (e) => e.stopPropagation(), true);
-    cb.addEventListener('change', updateSelCount);
-    bar.prepend(cb);
-    dl.style.flex = '1 1 0';
+    bar.appendChild(cb);
     bar.appendChild(dl);
-    const dots = document.createElement('button');
-    dots.style.cssText = chip('#f4f3ef') + 'flex:0 0 40px;font-size:18px;';
-    dots.textContent = '⋯';
-    dots.title = 'نص · لاند · الصفحة · افتح · تفاصيل';
-    dots.addEventListener('click', (e) => {
-      e.preventDefault(); e.stopPropagation();
-      more.style.display = more.style.display === 'none' ? 'grid' : 'none';
-    }, true);
-    bar.appendChild(dots);
-    bar.appendChild(more);
-    card.appendChild(bar);
+    const spacer = document.createElement('span');
+    spacer.style.cssText = 'flex:1 1 auto;';
+    bar.appendChild(spacer);
+    bar.appendChild(iconBtn('clipboard', 'انسخ نص الإعلان', () => {
+      if (copyText(data().text)) { toast('اتنسخ نص الإعلان'); return true; }
+      toast('مفيش نص', '#b91c1c'); return false;
+    }));
+    bar.appendChild(iconBtn('link', 'انسخ رابط صفحة الهبوط', () => {
+      const d = data();
+      if (d.landing && copyText(d.landing)) { toast('اتنسخ رابط اللاند'); return true; }
+      return noLanding();
+    }));
+    bar.appendChild(iconBtn('files', 'كل إعلانات نفس الصفحة (في نافذة جديدة)', () => {
+      const adv = data().advertiser;
+      if (!adv || !adv.name) { toast('معرفتش اسم الصفحة', '#b91c1c'); return false; }
+      openSamePageAds(adv.name); return true;
+    }));
+    bar.appendChild(iconBtn('globe', 'افتح موقع الهبوط في كروم', () => {
+      const d = data();
+      if (!d.landing) return noLanding();
+      openExternal(d.landing); return true;
+    }));
+    bar.appendChild(iconBtn('search', 'افتح الإعلان نفسه في كروم (التفاصيل)', () => {
+      openExternal(adPermalink(id)); return true;
+    }));
+    // Inside the white card itself (its only child box) so the strip shares its edges,
+    // radius and shadow; fall back to the resolved card element.
+    const kids = Array.from(card.children).filter((c) => !c.classList.contains('mg-card-bar'));
+    const host = (kids.length === 1 && Math.abs(kids[0].offsetWidth - card.offsetWidth) < 4) ? kids[0] : card;
+    bar.style.borderRadius = '0 0 6px 6px';
+    host.appendChild(bar);
   }
 
   // Re-search the Ad Library for a specific advertiser by name, keeping the
@@ -479,14 +464,14 @@ const { setLabel } = require('./preload-icons.js');
       if (Array.isArray(ids)) downloadedSet = new Set(ids.map(String));
     } catch {}
     for (const dl of document.querySelectorAll('.mg-card-dl[data-adid]')) {
-      if (downloadedSet.has(dl.getAttribute('data-adid'))) { setLabel(dl, '✓ اتحمّل'); dl.style.background = '#16a34a'; }
+      if (downloadedSet.has(dl.getAttribute('data-adid'))) styleDl(dl, true);
     }
   }
 
   async function resetMarks() {
     try { await ipcRenderer.invoke('embed:clearDownloaded'); } catch {}
     downloadedSet = new Set();
-    for (const dl of document.querySelectorAll('.mg-card-dl[data-adid]')) { setLabel(dl, '⬇ تحميل'); dl.style.background = '#2257c4'; }
+    for (const dl of document.querySelectorAll('.mg-card-dl[data-adid]')) styleDl(dl, false);
   }
 
   // Force a stable font on our own toolbar + buttons so Facebook's page CSS
@@ -501,7 +486,12 @@ const { setLabel } = require('./preload-icons.js');
         'letter-spacing:normal !important;font-stretch:normal !important;' +
         'line-height:1.4 !important;box-sizing:border-box !important;' +
       '}' +
-      '#mg-toolbar button{flex:0 0 auto !important;}';
+      '#mg-toolbar button{flex:0 0 auto !important;}' +
+      '.mg-card-bar .mg-ic{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border:0;border-radius:6px;background:transparent;color:#65676b;cursor:pointer;padding:0;}' +
+      '.mg-card-bar .mg-ic svg{margin:0 !important;vertical-align:0 !important;}' +
+      '.mg-card-bar .mg-ic:hover{background:#f0f2f5;color:#1c1e21;}' +
+      '.mg-card-bar .mg-ic.mg-ok{color:#15803d;background:#e8f6ed;}' +
+      '.mg-card-bar .mg-card-dl svg{margin:0 0 0 6px !important;vertical-align:0 !important;}';
     (document.head || document.documentElement).appendChild(s);
   }
 
