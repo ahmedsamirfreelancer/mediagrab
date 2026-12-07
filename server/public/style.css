@@ -301,5 +301,3 @@ select{cursor:pointer}
 .adres-acts{display:flex;gap:6px;margin-top:auto}
 .adres-acts .btn{flex:1;min-width:0;height:34px;padding:0 8px;font-size:13px}
 .adres-empty{grid-column:1/-1;text-align:center;color:var(--mut);padding:28px 8px;font-size:14px}
-.inspo-g{margin:16px 0 8px;font-size:15px;font-weight:700}
-.adres-acts{flex-wrap:wrap}
