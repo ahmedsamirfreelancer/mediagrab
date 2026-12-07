@@ -625,7 +625,7 @@
     dom.homeBtn.classList.toggle('active', !on);
     for (const id of ['queue-section', 'yt-results']) document.getElementById(id).classList.toggle('off', on);
     if (on && !saved) refreshFacebookLoginStatus();
-    if (saved) renderSaved();
+    if (saved) { renderSaved(); renderInspo(); }
   }
 
   /* ─── What the popups send back ───────────────────────────────────────────
@@ -677,6 +677,52 @@
     if (sub) sub.textContent = 'من مكتبة الإعلانات المفتوحة' + (adRes.q ? ' · «' + adRes.q + '»' : '') + ' — بترتيب مؤشر وينر (أيام التشغيل × عدد النسخ). كمّل سكرول في النافذة وهتزيد.';
     if (sec && sec.dataset.touched !== '1') { sec.dataset.touched = '1'; toast('وصلت نتايج الإعلانات — شوفها تحت «نتايج الإعلانات»', 'info', 4000); }
   }
+  /* ===== Inspiration board (saved ads, grouped by niche) ===== */
+  const INSPO_KEY = 'mg-inspo';
+  const inspoLoad = () => { try { return JSON.parse(localStorage.getItem(INSPO_KEY) || '[]'); } catch { return []; } };
+  const inspoSave = (l) => localStorage.setItem(INSPO_KEY, JSON.stringify(l.slice(0, 500)));
+  const inspoHas = (id) => inspoLoad().some((x) => x.id === id);
+  function inspoAdd(it) {
+    const l = inspoLoad(); if (l.some((x) => x.id === it.id)) return;
+    l.unshift({ id: it.id, group: adRes.q || 'عام', advertiser: it.advertiser, text: it.text, thumb: it.thumb, kind: it.kind, days: it.days, copies: it.copies, score: it.score, tier: it.tier, landing: it.landing, media: it.media, fallback: it.fallback, start: it.start, saved: Date.now() });
+    inspoSave(l);
+  }
+  function renderInspo() {
+    const box = document.getElementById('inspo-list'); if (!box) return;
+    box.textContent = '';
+    const l = inspoLoad();
+    const cnt = document.getElementById('inspo-count'); if (cnt) cnt.textContent = l.length + ' إعلان محفوظ';
+    if (!l.length) { const e = document.createElement('div'); e.className = 'saved-empty'; e.textContent = 'اللوحة فاضية — من «نتايج الإعلانات» دوس «احفظ» على أي إعلان عاجبك.'; box.appendChild(e); return; }
+    const groups = {}; l.forEach((x) => { (groups[x.group] = groups[x.group] || []).push(x); });
+    Object.keys(groups).forEach((g) => {
+      const h = document.createElement('h3'); h.className = 'inspo-g'; h.textContent = g + ' · ' + groups[g].length; box.appendChild(h);
+      const grid = document.createElement('div'); grid.className = 'adres-grid';
+      groups[g].forEach((it) => {
+        const card = document.createElement('div'); card.className = 'adres-card';
+        const th = document.createElement('div'); th.className = 'adres-thumb';
+        if (it.thumb) { const im = document.createElement('img'); im.src = it.thumb; im.referrerPolicy = 'no-referrer'; im.alt = ''; th.appendChild(im); }
+        const w = document.createElement('span'); w.className = 'adres-win t' + (it.tier || 0); w.textContent = TIER_NAME[it.tier || 0] + ' · ' + (it.score || 0); th.appendChild(w);
+        const body = document.createElement('div'); body.className = 'adres-body';
+        const a = document.createElement('div'); a.className = 'adres-adv'; a.textContent = it.advertiser || 'معلن';
+        const t = document.createElement('div'); t.className = 'adres-text'; t.textContent = it.text || '';
+        const acts = document.createElement('div'); acts.className = 'adres-acts';
+        const del = document.createElement('button'); del.className = 'btn'; del.type = 'button'; del.textContent = 'مسح';
+        del.addEventListener('click', () => { inspoSave(inspoLoad().filter((x) => x.id !== it.id)); renderInspo(); });
+        const op = document.createElement('button'); op.className = 'btn'; op.type = 'button'; op.textContent = 'الإعلان';
+        op.addEventListener('click', () => { window.electronAPI?.facebook?.openAdSpy?.({ openUrl: 'https://www.facebook.com/ads/library/?id=' + it.id }); });
+        acts.append(op, del); body.append(a, t, acts); card.append(th, body); grid.appendChild(card);
+      });
+      box.appendChild(grid);
+    });
+  }
+  function inspoExport() {
+    const l = inspoLoad(); if (!l.length) { toast('اللوحة فاضية', 'warning'); return; }
+    const esc = (v) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+    const rows = [['المجموعة', 'المعلن', 'المؤشر', 'أيام', 'نسخ', 'النص', 'رابط الهبوط', 'رابط الإعلان'].map(esc).join(',')]
+      .concat(l.map((x) => [x.group, x.advertiser, x.score, x.days, x.copies, x.text, x.landing, 'https://www.facebook.com/ads/library/?id=' + x.id].map(esc).join(',')));
+    const blob = new Blob(['\ufeff' + rows.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'mediagrab-inspiration.csv'; document.body.appendChild(a); a.click(); a.remove();
+  }
   const TIER_NAME = ['جديد', 'واعد', 'قوي', 'وينر'];
   function renderAdResults() {
     const grid = document.getElementById('adres-grid');
@@ -713,7 +759,9 @@
       });
       const op = mk('button', 'btn', 'الإعلان'); op.type = 'button';
       op.addEventListener('click', () => { window.electronAPI?.facebook?.openAdSpy?.({ openUrl: 'https://www.facebook.com/ads/library/?id=' + it.id }); });
-      acts.append(dl, op);
+      const sv = mk('button', 'btn', inspoHas(it.id) ? '✓ محفوظ' : 'احفظ'); sv.type = 'button';
+      sv.addEventListener('click', () => { inspoAdd(it); sv.textContent = '✓ محفوظ'; toast('اتحفظ في لوحة الإلهام', 'info', 2500); });
+      acts.append(dl, op, sv);
       body.append(adv, st, tx, acts);
       card.append(th, body); grid.appendChild(card);
     });
@@ -1815,6 +1863,7 @@
   }
 
   function bindAdLibrary() {
+    document.getElementById('inspo-export')?.addEventListener('click', inspoExport);
     ['adres-sortby', 'adres-min'].forEach((id) => document.getElementById(id)?.addEventListener('change', renderAdResults));
     document.querySelectorAll('#adres-section select').forEach(enhanceSelect);
     document.querySelectorAll('.adlib-field select, #video-quality').forEach(enhanceSelect);
