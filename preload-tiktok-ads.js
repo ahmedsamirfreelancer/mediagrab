@@ -45,28 +45,85 @@ const { ipcRenderer } = require('electron');
     return best;
   }
 
+  /* ── overlay layer ────────────────────────────────────────────────────────
+   * TikTok lays its cards out in a flex/grid row, so ANY element we put inside
+   * the page can become a grid item and shrink the card next to it. Nothing is
+   * injected into the page's layout: all buttons live in ONE fixed layer on the
+   * document root and are pinned (by getBoundingClientRect) over each card's media. */
+  const bars = new Map(); // id -> { el, dl, find, anchor, seen }
+  let layer = null, gen = 0, raf = 0;
+
+  function ensureLayer() {
+    if (layer && layer.isConnected) return layer;
+    layer = document.createElement('div');
+    layer.id = 'mg-tt-layer';
+    layer.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;overflow:visible;z-index:900;pointer-events:none;';
+    document.documentElement.appendChild(layer);
+    return layer;
+  }
+
+  // find(): returns the element whose box the button hugs; onClick(dl) does the download.
+  function pin(id, find, onClick) {
+    let e = bars.get(id);
+    if (!e) {
+      const el = document.createElement('div');
+      el.className = 'mg-tt-bar'; el.setAttribute('data-id', id);
+      el.style.cssText = 'position:absolute;display:none;box-sizing:border-box;direction:rtl;pointer-events:auto;';
+      const dl = document.createElement('button');
+      styleDl(dl, done.has(id));
+      dl.addEventListener('click', (ev) => { ev.preventDefault(); ev.stopPropagation(); onClick(dl); }, true);
+      el.appendChild(dl);
+      ensureLayer().appendChild(el);
+      e = { el, dl, find, anchor: null, seen: gen };
+      bars.set(id, e);
+    }
+    e.find = find; e.seen = gen;
+  }
+
+  // TikTok's own pop-ups (promo / sign-up masks) must cover our buttons, not the other way round.
+  function modalOpen() {
+    for (const e of document.querySelectorAll('[class*="mask"],[class*="modal"],[role="dialog"]')) {
+      const cs = getComputedStyle(e);
+      if (cs.position !== 'fixed' || cs.display === 'none' || cs.visibility === 'hidden') continue;
+      const r = e.getBoundingClientRect();
+      if (r.width > innerWidth * 0.5 && r.height > innerHeight * 0.5) return true;
+    }
+    return false;
+  }
+
+  function reposition() {
+    raf = 0;
+    if (layer) layer.style.display = modalOpen() ? 'none' : '';
+    for (const [id, e] of bars) {
+      if (!e.anchor || !e.anchor.isConnected) { try { e.anchor = e.find(); } catch (x) { e.anchor = null; } }
+      const r = e.anchor && e.anchor.getBoundingClientRect();
+      if (!r || r.width < 60 || r.height < 60 || r.bottom < 0 || r.top > innerHeight || r.right < 0 || r.left > innerWidth) { e.el.style.display = 'none'; continue; }
+      e.el.style.display = 'flex';
+      e.el.style.left = Math.round(r.left + 8) + 'px';
+      e.el.style.top = Math.round(r.top + 8) + 'px';
+      e.el.style.width = Math.min(120, Math.max(80, r.width - 16)) + 'px';
+    }
+  }
+  function schedule() { if (!raf) raf = requestAnimationFrame(reposition); }
+  addEventListener('scroll', schedule, true);
+  addEventListener('resize', schedule);
+  setInterval(schedule, 300);
+
+  function sweep() {
+    for (const [id, e] of bars) if (e.seen !== gen) { e.el.remove(); bars.delete(id); }
+  }
+
+  // Generic pages (commercial Ad Library): one button per playing ad video.
   function inject(v) {
     const src = videoSrc(v);
     if (!src) return;
     const id = hash(src.split('?')[0]);
-    const card = cardOf(v);
-    if (!card || card.querySelector(':scope > .mg-tt-bar[data-id="' + id + '"]')) return;
-    card.querySelectorAll(':scope > .mg-tt-bar').forEach((b) => b.remove());
-    const bar = document.createElement('div');
-    bar.className = 'mg-tt-bar'; bar.setAttribute('data-id', id);
-    bar.style.cssText = 'display:flex;gap:6px;padding:8px;width:100%;box-sizing:border-box;direction:rtl;position:relative;z-index:5';
-    const dl = document.createElement('button');
-    styleDl(dl, done.has(id));
-    dl.style.cssText = 'flex:1;height:36px;border:0;border-radius:8px;background:' + (done.has(id) ? '#16a34a' : '#2257c4') + ';color:#fff;font:700 14px system-ui,Tahoma;cursor:pointer';
-    dl.addEventListener('click', (e) => {
-      e.preventDefault(); e.stopPropagation();
+    pin(id, () => v, (dl) => {
       const cur = videoSrc(v) || src;
       ipcRenderer.send('fb-adlib:download', { folder: folder(), items: [{ id, kind: 'video', downloadUrl: cur, advertiser: 'tiktok-ads', title: 'tiktok_ad_' + id }] });
       done.add(id); styleDl(dl, true);
       toast('ضفنا الإعلان للطابور');
-    }, true);
-    bar.appendChild(dl);
-    card.appendChild(bar);
+    });
   }
 
   /* Creative Center: each Top Ads card links to /topads/<id>; that page's HTML
@@ -106,41 +163,27 @@ const { ipcRenderer } = require('electron');
     }
   }
 
+  // Creative Center: pin over the card's tall media box (first big box inside the card).
   function injectCc(a) {
     const m = AD_HREF.exec(a.getAttribute('href') || '');
     if (!m) return;
     const id = m[1];
     const card = a.closest('[class*="cardWrapper"]') || a.parentElement;
     if (!card) return;
-    // The card sits in a wide flex row: pin the bar over the card's top edge (no layout change).
-    if (getComputedStyle(card).position === 'static') card.style.position = 'relative';
-    let bar = card.querySelector(':scope > .mg-tt-bar[data-id="' + id + '"]');
-    // Pin to the top-left corner of the card's media block (first tall box in the card).
-    const place = (b) => {
-      const cr = card.getBoundingClientRect();
-      let t = null;
-      for (const d of card.querySelectorAll('div')) { const r = d.getBoundingClientRect(); if (r.width > 100 && r.height > 150) { t = r; break; } }
-      const r = t || a.getBoundingClientRect();
-      b.style.left = (r.left - cr.left + 8) + 'px'; b.style.top = (r.top - cr.top + 8) + 'px';
-      b.style.width = Math.min(120, Math.max(80, r.width - 16)) + 'px';
-    };
-    if (bar) { place(bar); return; }
-    card.querySelectorAll(':scope > .mg-tt-bar').forEach((b) => b.remove());
-    bar = document.createElement('div');
-    bar.className = 'mg-tt-bar'; bar.setAttribute('data-id', id);
-    bar.style.cssText = 'display:flex;position:absolute;box-sizing:border-box;direction:rtl;z-index:5';
-    place(bar);
-    const dl = document.createElement('button');
-    styleDl(dl, done.has(id));
-    dl.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); downloadAd(id, a.href, dl); }, true);
-    bar.appendChild(dl);
-    card.appendChild(bar);
+    pin(id, () => {
+      for (const d of card.querySelectorAll('div')) { const r = d.getBoundingClientRect(); if (r.width > 100 && r.height > 150) return d; }
+      return a;
+    }, (dl) => downloadAd(id, a.href, dl));
   }
 
   function tick() {
     try {
-      document.querySelectorAll('a[href*="/creativecenter/topads/"]').forEach(injectCc);
-      document.querySelectorAll('video').forEach(inject);
+      gen++;
+      const cc = document.querySelectorAll('a[href*="/creativecenter/topads/"]');
+      cc.forEach(injectCc);
+      // On Creative Center the card links already cover every ad; its preview <video>s would duplicate them.
+      if (!cc.length) document.querySelectorAll('video').forEach(inject);
+      sweep(); schedule();
     } catch (e) { console.warn('[ttads] tick', e && e.message); }
   }
   setInterval(tick, 1500);
