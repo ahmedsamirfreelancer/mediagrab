@@ -805,27 +805,6 @@ ipcMain.on('fb-adlib:download', (_evt, payload) => {
   if (mainWin && hasWork) mainWin.webContents.send('fb-adlib:download', payload);
 });
 
-// Ad-spy sources other than Facebook: only the platforms' own public libraries.
-const EU = ['DE', 'FR', 'ES', 'IT', 'NL', 'PL', 'SE', 'BE', 'AT', 'IE', 'PT', 'GR', 'DK', 'FI', 'CZ', 'RO', 'HU'];
-function adSpyUrl(o) {
-  const q = String(o.query || '').trim();
-  const c = /^[A-Z]{2}$/.test(o.country || '') ? o.country : 'EG';
-  if (o.source === 'tiktok') {
-    if (EU.includes(c)) return `https://library.tiktok.com/ads?region=${c}&adv_name=${encodeURIComponent(q)}&query_type=1&sort_type=last_shown_date,desc`;
-    return `https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?region=${c}&period=30` + (q ? `&keyword=${encodeURIComponent(q)}` : '');
-  }
-  if (o.source === 'google') {
-    const dom = /^[\w-]+(\.[\w-]+)+$/.test(q) ? `&domain=${encodeURIComponent(q)}` : '';
-    return `https://adstransparency.google.com/?region=${c === 'ALL' ? 'anywhere' : c}${dom}`;
-  }
-  if (o.source === 'snap') return 'https://snap.com/en-US/political-ads';
-  return '';
-}
-ipcMain.handle('adspy:open', async (_evt, o) => {
-  try { const u = adSpyUrl(o || {}); if (u) await openInChrome(u); return { success: !!u, url: u }; }
-  catch (e) { return { success: false, error: e.message }; }
-});
-
 // Open a landing page / ad permalink in the user's default browser (Chrome),
 // instead of navigating inside the embedded Facebook window.
 ipcMain.handle('fb-adlib:openExternal', async (_evt, url) => {

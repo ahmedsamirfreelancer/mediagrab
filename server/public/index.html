@@ -196,13 +196,10 @@
         <h1 class="logo-text">MediaGrab</h1>
       </div>
       <nav class="nav">
-        <div class="nav-group">التحميل</div>
-        <button class="nav-item active" id="home-btn" type="button"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span>رابط أو بحث</span></button>
+        <button class="nav-item active" id="home-btn" type="button"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span>التحميل</span></button>
+        <button class="nav-item" id="adlib-menu-btn" type="button"><svg class="i" aria-hidden="true"><use href="#i-megaphone"/></svg><span>مكتبة الإعلانات</span></button>
         <button class="nav-item" id="batch-btn" type="button"><svg class="i" aria-hidden="true"><use href="#i-list"/></svg><span>دفعة روابط</span></button>
         <button class="nav-item" id="img-search-btn" type="button"><svg class="i" aria-hidden="true"><use href="#i-image"/></svg><span>بحث بصورة</span></button>
-        <div class="nav-group">الإعلانات</div>
-        <button class="nav-item" id="adlib-menu-btn" type="button"><svg class="i" aria-hidden="true"><use href="#i-megaphone"/></svg><span>التجسس على الإعلانات</span></button>
-        <button class="nav-item" id="saved-menu-btn" type="button"><svg class="i" aria-hidden="true"><use href="#i-notes"/></svg><span>المحفوظات</span></button>
       </nav>
       <div class="nav nav-foot">
         <button class="nav-item" id="settings-btn" type="button"><svg class="i" aria-hidden="true"><use href="#i-settings"/></svg><span>الإعدادات</span></button>
@@ -253,18 +250,11 @@
         <div class="adlib-card">
           <div class="adlib-head">
             <div class="adlib-title">
-              <h2>التجسس على الإعلانات</h2>
+              <h2>مكتبة إعلانات فيسبوك</h2>
             </div>
             <p class="adlib-sub">جسّس على إعلانات أي منافس — فلتر بالدولة والنوع، وحمّل الإبداعات (صورة/فيديو) بدوسة زر. بيانات عامة بتشتغل من جهازك مباشرة.</p>
           </div>
 
-          <div class="adspy-tabs" id="adspy-tabs" role="tablist">
-            <button type="button" class="adspy-tab active" data-src="facebook">فيسبوك</button>
-            <button type="button" class="adspy-tab" data-src="tiktok">تيك توك</button>
-            <button type="button" class="adspy-tab" data-src="google">جوجل</button>
-            <button type="button" class="adspy-tab" data-src="snap">سناب شات</button>
-          </div>
-          <p class="adspy-note hidden" id="adspy-note"></p>
           <div class="adlib-grid">
             <label class="adlib-field adlib-wide">
               <span>كلمة البحث / اسم المنتج</span>
@@ -373,16 +363,8 @@
               <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
               <span>افتح مكتبة الإعلانات</span>
             </button>
-            <button class="btn" id="adlib-save-btn" type="button">حفظ البحث</button>
-            <span class="adlib-note" id="adlib-fb-note">جوّه النافذة: تحميل الإبداع · نسخ النص · رابط الهبوط · كل إعلانات نفس الصفحة</span>
+            <span class="adlib-note">جوّه النافذة: تحميل الإبداع · نسخ النص · رابط الهبوط · كل إعلانات نفس الصفحة</span>
           </div>
-        </div>
-      </section>
-
-      <section class="adlib-section" id="saved-section" style="display:none;">
-        <div class="adlib-card">
-          <div class="adlib-head"><h2>المحفوظات</h2><p class="adlib-sub">عمليات البحث اللي حفظتها — دوس على أي واحدة تفتحها تاني بنفس الفلاتر.</p></div>
-          <div id="saved-list" class="saved-list"></div>
         </div>
       </section>
 
