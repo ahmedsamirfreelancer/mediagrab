@@ -1,6 +1,6 @@
 {
   "name": "mediagrab",
-  "version": "1.3.5",
+  "version": "1.3.6",
   "description": "MediaGrab — Multi-platform video downloader",
   "main": "main.js",
   "author": "Ahmed",
@@ -11,9 +11,9 @@
     "start": "electron .",
     "obfuscate": "node scripts/obfuscate.js",
     "restore": "node scripts/restore.js",
-    "build": "node scripts/obfuscate.js && electron-builder --win nsis && node scripts/restore.js",
-    "build:noobf": "electron-builder --win nsis",
-    "build:mac": "node scripts/obfuscate.js && electron-builder --mac && node scripts/restore.js"
+    "build": "node C:/Users/pc/work/ship/rtl-check.mjs server/public embed && node scripts/obfuscate.js && electron-builder --win nsis && node scripts/restore.js",
+    "build:noobf": "node C:/Users/pc/work/ship/rtl-check.mjs server/public embed && electron-builder --win nsis",
+    "build:mac": "node C:/Users/pc/work/ship/rtl-check.mjs server/public embed && node scripts/obfuscate.js && electron-builder --mac && node scripts/restore.js"
   },
   "dependencies": {
     "electron-updater": "^6.3.9",
