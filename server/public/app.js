@@ -1615,7 +1615,7 @@
   const AD_ES = ['Compra ahora','Envío gratis','Tiempo limitado','50% de descuento','Pide ya','Más vendido','Pago contra reembolso','Novedad','Stock limitado','Rebajas'];
   const AD_PROFILES = {
     EG: { lang: 'ar', chips: AD_AR, ph: 'مثال: مصحف · لعبة أطفال · منظم مطبخ' },
-    MA: { lang: 'ar', chips: AD_GULF, ph: 'مثال: مصحف · لعبة أطفال · منظم مطبخ' },
+    MA: { lang: 'fr', chips: AD_FR, ph: 'ex. Coran · jouets enfants · organisateur cuisine' },
     SA: { lang: 'ar', chips: AD_GULF, ph: 'مثال: مصحف · لعبة أطفال · منظم مطبخ' },
     AE: { lang: 'ar', chips: AD_GULF, ph: 'مثال: مصحف · لعبة أطفال · منظم مطبخ' },
     KW: { lang: 'ar', chips: AD_GULF, ph: 'مثال: مصحف · لعبة أطفال · منظم مطبخ' },
@@ -1630,19 +1630,21 @@
     ALL: { lang: '', chips: AD_AR.slice(0, 6).concat(AD_EN.slice(0, 6)), ph: 'مثال: مصحف · لعبة أطفال · منظم مطبخ' },
   };
 
-  function applyAdCountry(country) {
+  // مكوّن واحد للتبويبين: which = 'adlib' | 'ttads' — كل تبويب بدولته ولغته وكلماته.
+  const TT_LANG = { ar: 'Arabic', en: 'English' };
+  function applyAdCountry(country, which) {
     const prof = AD_PROFILES[country] || AD_PROFILES.ALL;
-    const lang = document.getElementById('adlib-lang');
-    if (lang) {
-      lang.value = prof.lang;
-      lang.dispatchEvent(new Event('mgs-sync'));
+    const id = which || 'adlib';
+    if (id === 'adlib') {
+      const lang = document.getElementById('adlib-lang');
+      if (lang) { lang.value = prof.lang; lang.dispatchEvent(new Event('mgs-sync')); }
+    } else {
+      const tl = document.getElementById('ttads-lang');
+      if (tl) { tl.value = TT_LANG[prof.lang] || ''; tl.dispatchEvent(new Event('mgs-sync')); }
     }
-    const q = document.getElementById('adlib-query');
+    const q = document.getElementById(id + '-query');
     if (q) q.placeholder = prof.ph;
-    fillChips('adlib-chips', prof.chips);
-    fillChips('ttads-chips', prof.chips);
-    const tq = document.getElementById('ttads-query');
-    if (tq) tq.placeholder = prof.ph;
+    fillChips(id + '-chips', prof.chips);
   }
 
   // مكوّن واحد لشرايح الكلمات الجاهزة — بيخدم تبويب فيسبوك وتبويب تيك توك.
@@ -1726,7 +1728,7 @@
   function bindAdLibrary() {
     document.querySelectorAll('.adlib-field select, #video-quality').forEach(enhanceSelect);
     const ctry = document.getElementById('adlib-country');
-    if (ctry) ctry.addEventListener('change', () => applyAdCountry(ctry.value));
+    if (ctry) ctry.addEventListener('change', () => applyAdCountry(ctry.value, 'adlib'));
     const btn = document.getElementById('adlib-open-btn');
     if (!btn) return;
     const open = () => {
@@ -1752,7 +1754,9 @@
     if (q) q.addEventListener('keydown', (e) => { if (e.key === 'Enter') open(); });
     bindChips('adlib-chips', 'adlib-query');
     bindChips('ttads-chips', 'ttads-query');
-    applyAdCountry(ctry ? ctry.value : 'EG');
+    applyAdCountry(ctry ? ctry.value : 'EG', 'adlib');
+    const tctry = document.getElementById('ttads-country');
+    if (tctry) { tctry.addEventListener('change', () => applyAdCountry(tctry.value, 'ttads')); applyAdCountry(tctry.value || 'EG', 'ttads'); }
   }
 
   // Ask the server what OS it's running on before anything renders a path or
