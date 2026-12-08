@@ -684,6 +684,14 @@
     api.pending().then(openProduct).catch(() => {});
     const x = document.getElementById('product-close');
     if (x) x.addEventListener('click', closeProduct);
+    const bi = document.getElementById('product-img');
+    if (bi) bi.addEventListener('click', () => {
+      if (!state.product) return;
+      if (state.product.image) window.open('https://lens.google.com/uploadbyurl?url=' + encodeURIComponent(state.product.image));
+      else toast('المنتج ده من غير صورة — الصق صورة من «بحث بصورة»', 'warning');
+    });
+    const bv = document.getElementById('product-vid');
+    if (bv) bv.addEventListener('click', () => state.product && openPopup('tiktok', { query: state.product.name }));
     const o = document.getElementById('product-open');
     if (o) o.addEventListener('click', () => {
       if (!state.product) return;
