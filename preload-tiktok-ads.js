@@ -236,5 +236,78 @@ const { ipcRenderer } = require('electron');
     if (f.sort && f.sort !== 'For You') { const s = byText(f.sort); if (s) fire(s); }
     sessionStorage.setItem('mgTtApplied', location.search + JSON.stringify(f));
   }
-  applyFilters().catch((e) => console.warn('[ttads] filters', e && e.message));
+  // ── Keep the filters the user picked ───────────────────────────────────────
+  // The Creative Center sometimes re-renders its filter bar by itself (a data refresh,
+  // a login/session check, a resize) and drops every selection back to the placeholder.
+  // We remember what was chosen (also across windows) and put it back when the reset
+  // did not come from a click/keystroke of the user.
+  const SEL_LABELS = ['Region', 'Industry', 'Objective', 'Ad Language', 'Ad Format', 'Likes'];
+  const slots = {};
+  let lastUser = 0, busy = false;
+  ['pointerdown', 'keydown', 'wheel', 'scroll'].forEach((t) => addEventListener(t, (e) => { if (e.isTrusted) lastUser = Date.now(); }, true));
+  function loadSel() { try { return JSON.parse(localStorage.getItem('mgTtSel') || '{}'); } catch (e) { return {}; } }
+  function saveSel(o) { try { localStorage.setItem('mgTtSel', JSON.stringify(o)); } catch (e) { /* storage full */ } }
+  function leafAt(x, y) {
+    let e = document.elementFromPoint(x, y);
+    while (e && e.children.length && e.children.length < 3 && !(e.innerText || '').trim()) e = e.children[0];
+    return e;
+  }
+  function readSlot(label) {
+    // the slot is remembered in PAGE coordinates (scrolling must not move it) and
+    // re-anchored every time the placeholder itself is visible.
+    const t = byText(label);
+    if (t) {
+      const r = t.getBoundingClientRect();
+      if (r.width < 20 || r.height > 80 || r.top + scrollY > 900) return null; // the filter bar sits near the top, not in a card
+      slots[label] = { x: r.x + 6, y: r.y + scrollY + r.height / 2, tries: (slots[label] && slots[label].tries) || 0 };
+      return { label, value: '' };
+    }
+    const s = slots[label]; if (!s) return null;
+    const vy = s.y - scrollY;
+    if (vy < 70 || vy > innerHeight - 20) return null; // scrolled away: unknown
+    const e = leafAt(s.x, vy);
+    if (!e || e.getBoundingClientRect().height > 80) return null;
+    const txt = (e.innerText || '').trim().split(String.fromCharCode(10))[0];
+    if (!txt || txt.length > 30) return null; // a popup/overlay is covering it: unknown
+    return { label, value: txt };
+  }
+  async function watchFilters() {
+    if (!/\/inspiration\/topads\//.test(location.pathname) || busy || performance.now() < 15000) return; // first 15s: restoreSaved/applyFilters own the bar
+    const sel = loadSel();
+    let changed = false;
+    for (const L of SEL_LABELS) {
+      const st = readSlot(L); if (!st) continue;
+      if (st.value) { if (sel[L] !== st.value) { sel[L] = st.value; changed = true; } continue; }
+      if (!sel[L]) continue;
+      if (Date.now() - lastUser < 4000) { delete sel[L]; changed = true; continue; } // the user cleared it on purpose
+      // reset we did not cause ⇒ put it back (max 3 tries per filter)
+      slots[L].tries = (slots[L].tries || 0) + 1;
+      if (slots[L].tries > 3) { delete sel[L]; changed = true; continue; }
+      busy = true;
+      console.warn('[ttads] filter reset by the page, restoring', L, sel[L]);
+      try {
+        document.querySelectorAll('[class*=close]').forEach((e) => { try { e.click(); } catch (x) { /* popup already gone */ } });
+        await sleep(500); await pick(L, sel[L]);
+      } catch (e) { /* page changed under us */ }
+      await sleep(1500); busy = false;
+    }
+    if (changed) saveSel(sel);
+  }
+  setInterval(() => { watchFilters().catch(() => { busy = false; }); }, 1000);
+
+  // Open with the last filters used when the tab did not ask for specific ones.
+  async function restoreSaved() {
+    if (!/\/inspiration\/topads\//.test(location.pathname) || /[#&]mg=/.test(location.hash)) return;
+    const sel = loadSel(); if (!Object.keys(sel).length) return;
+    for (let i = 0; i < 50 && !byText('Objective') && !byText('Likes'); i++) await sleep(800);
+    await sleep(2500);
+    busy = true;
+    try {
+      document.querySelectorAll('[class*=close]').forEach((e) => { try { e.click(); } catch (x) { /* popup already gone */ } });
+      await sleep(500);
+      for (const L of SEL_LABELS) if (sel[L] && byText(L)) await pick(L, sel[L]);
+    } finally { busy = false; }
+  }
+
+  applyFilters().then(restoreSaved).catch((e) => { busy = false; console.warn('[ttads] filters', e && e.message); });
 })();
