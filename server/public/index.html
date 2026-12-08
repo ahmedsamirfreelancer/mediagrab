@@ -258,11 +258,61 @@
           <div class="adlib-grid">
             <label class="adlib-field adlib-wide">
               <span>كلمة البحث / اسم المنتج</span>
-              <input type="text" id="ttads-query" placeholder="مثال: perfume — أو سيبها فاضية">
+              <input type="text" id="ttads-query" placeholder="مثال: مصحف · لعبة أطفال · منظم مطبخ">
             </label>
+            <div class="adlib-field adlib-wide">
+              <span>كلمات جاهزة (دوسة واحدة تملا الخانة)</span>
+              <div class="adlib-chips" id="ttads-chips"></div>
+            </div>
             <label class="adlib-field">
               <span>الدولة</span>
               <select id="ttads-country"></select>
+            </label>
+            <label class="adlib-field">
+              <span>المدة</span>
+              <select id="ttads-period">
+                <option value="7">آخر 7 أيام</option>
+                <option value="30" selected>آخر 30 يوم</option>
+                <option value="180">آخر 180 يوم</option>
+              </select>
+            </label>
+            <label class="adlib-field">
+              <span>الهدف</span>
+              <select id="ttads-objective">
+                <option value="" selected>أي هدف</option>
+                <option value="Conversions">مبيعات / تحويلات</option>
+                <option value="Product sales">مبيعات المنتج</option>
+                <option value="Traffic">زيارات</option>
+                <option value="Lead Generation">عملاء محتملين</option>
+                <option value="Video Views">مشاهدات فيديو</option>
+                <option value="Reach">وصول</option>
+                <option value="App Installs">تثبيت تطبيق</option>
+              </select>
+            </label>
+            <label class="adlib-field">
+              <span>اللايكات</span>
+              <select id="ttads-like">
+                <option value="" selected>أي عدد</option>
+                <option value="Top 1~20%">أعلى 20%</option>
+                <option value="Top 21~40%">من 21% لـ40%</option>
+                <option value="Top 41~60%">من 41% لـ60%</option>
+              </select>
+            </label>
+            <label class="adlib-field">
+              <span>الترتيب</span>
+              <select id="ttads-sort">
+                <option value="For You" selected>مقترح لك</option>
+                <option value="Reach">الأكتر وصولًا</option>
+                <option value="CTR">الأعلى نقرًا (CTR)</option>
+              </select>
+            </label>
+            <label class="adlib-field">
+              <span>لغة الإعلان</span>
+              <select id="ttads-lang">
+                <option value="" selected>أي لغة</option>
+                <option value="Arabic">عربي</option>
+                <option value="English">إنجليزي</option>
+              </select>
             </label>
           </div>
           <div class="adlib-actions">
@@ -286,31 +336,12 @@
           <div class="adlib-grid">
             <label class="adlib-field adlib-wide">
               <span>كلمة البحث / اسم المنتج</span>
-              <input type="text" id="adlib-query" placeholder="مثال: اطلب دلوقتي — أو سيبها فاضية وافتح صفحة منافس">
+              <input type="text" id="adlib-query" placeholder="مثال: مصحف · لعبة أطفال · منظم مطبخ">
             </label>
 
             <div class="adlib-field adlib-wide">
               <span>كلمات جاهزة بتطلّع منتجات (دوس عليها)</span>
-              <div class="adlib-chips" id="adlib-chips">
-                <button type="button" class="adlib-chip">اطلب دلوقتي</button>
-                <button type="button" class="adlib-chip">شحن مجاني</button>
-                <button type="button" class="adlib-chip">الدفع عند الاستلام</button>
-                <button type="button" class="adlib-chip">لفترة محدودة</button>
-                <button type="button" class="adlib-chip">وفّرها</button>
-                <button type="button" class="adlib-chip">الكمية محدودة</button>
-                <button type="button" class="adlib-chip">خصم النهاردة</button>
-                <button type="button" class="adlib-chip">اطلبها الآن</button>
-                <button type="button" class="adlib-chip">توصيل لكل المحافظات</button>
-                <button type="button" class="adlib-chip">بسعر الجملة</button>
-                <button type="button" class="adlib-chip">أصلي ومضمون</button>
-                <button type="button" class="adlib-chip">عرض اليومين دول</button>
-                <button type="button" class="adlib-chip">كتب</button>
-                <button type="button" class="adlib-chip">أدوات مطبخ</button>
-                <button type="button" class="adlib-chip">ملابس أطفال</button>
-                <button type="button" class="adlib-chip">عبايات</button>
-                <button type="button" class="adlib-chip">عناية بالبشرة</button>
-                <button type="button" class="adlib-chip">إكسسوارات</button>
-              </div>
+              <div class="adlib-chips" id="adlib-chips"></div>
             </div>
 
             <label class="adlib-field">

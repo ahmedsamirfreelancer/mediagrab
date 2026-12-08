@@ -1420,11 +1420,13 @@
     {
       const src = document.getElementById('adlib-country'), dst = document.getElementById('ttads-country');
       if (src && dst) { dst.innerHTML = src.innerHTML; dst.value = 'EG'; enhanceSelect(dst); }
+      document.querySelectorAll('#ttads-section select').forEach(enhanceSelect);
       document.getElementById('ttads-open-btn')?.addEventListener('click', () => {
         const api = window.electronAPI?.facebook;
         if (!api || !api.openTikTokAds) { toast('المكتبة متاحة في تطبيق سطح المكتب بس', 'warning'); return; }
         const base = (state.settings.outputDir || '').trim() || batchDefaultDir();
-        api.openTikTokAds({ query: (document.getElementById('ttads-query').value || '').trim(), country: dst.value || 'EG', base });
+        const g = (id) => document.getElementById(id)?.value || '';
+        api.openTikTokAds({ query: g('ttads-query').trim(), country: dst.value || 'EG', period: g('ttads-period'), objective: g('ttads-objective'), like: g('ttads-like'), sort: g('ttads-sort'), lang: g('ttads-lang'), base });
         toast('فتحنا مكتبة إعلانات تيك توك — دوس «تحميل» على أي إعلان', 'info', 5000);
       });
     }
@@ -1605,27 +1607,27 @@
 
 
   // الدولة بتحدد لغة الإعلانات الافتراضية + الكلمات الجاهزة + مثال البحث.
-  const AD_AR = ['اطلب دلوقتي','شحن مجاني','الدفع عند الاستلام','لفترة محدودة','وفّرها','الكمية محدودة','خصم النهاردة','اطلبها الآن','توصيل لكل المحافظات','بسعر الجملة','أصلي ومضمون','عرض اليومين دول','كتب','أدوات مطبخ','ملابس أطفال','عبايات','عناية بالبشرة','إكسسوارات'];
-  const AD_GULF = ['اطلب الآن','توصيل مجاني','الدفع عند الاستلام','عرض لفترة محدودة','خصم خاص','الكمية محدودة','ضمان أصلي','توصيل لكل المدن','وفّر الآن','عروض اليوم الوطني','كتب','أدوات مطبخ','ملابس أطفال','عبايات','عناية بالبشرة','إكسسوارات'];
-  const AD_EN = ['Shop now','Free shipping','Limited time','50% off','Order now','Buy 1 get 1','Sale ends today','Best seller','Cash on delivery','New arrival','Limited stock','Free returns','Books','Kitchen gadgets','Kids clothing','Skincare','Accessories'];
+  const AD_AR = ['اطلب دلوقتي','شحن مجاني','الدفع عند الاستلام','لفترة محدودة','وفّرها','الكمية محدودة','خصم النهاردة','اطلبها الآن','توصيل لكل المحافظات','بسعر الجملة','أصلي ومضمون','عرض اليومين دول','مصحف','كتب إسلامية','ألعاب أطفال','أدوات منزلية','أدوات مطبخ','أحذية','شنط','مجات','بوسترات','تيشيرتات'];
+  const AD_GULF = ['اطلب الآن','توصيل مجاني','الدفع عند الاستلام','عرض لفترة محدودة','خصم خاص','الكمية محدودة','ضمان أصلي','توصيل لكل المدن','وفّر الآن','عروض اليوم الوطني','مصحف','كتب إسلامية','ألعاب أطفال','أدوات منزلية','أدوات مطبخ','أحذية','شنط','مجات','بوسترات','تيشيرتات'];
+  const AD_EN = ['Shop now','Free shipping','Limited time','50% off','Order now','Buy 1 get 1','Sale ends today','Best seller','Cash on delivery','New arrival','Limited stock','Free returns','Quran','Islamic books','Kids toys','Kitchen organizer','Shoes','Bags','Mugs','Posters','T-shirts'];
   const AD_FR = ['Achetez maintenant','Livraison gratuite','Offre limitée','-50%','Commandez','Meilleure vente','Paiement à la livraison','Nouveauté','Stock limité','Soldes'];
   const AD_DE = ['Jetzt kaufen','Kostenloser Versand','Nur für kurze Zeit','50% Rabatt','Jetzt bestellen','Bestseller','Neuheit','Begrenzte Menge','Sale'];
   const AD_ES = ['Compra ahora','Envío gratis','Tiempo limitado','50% de descuento','Pide ya','Más vendido','Pago contra reembolso','Novedad','Stock limitado','Rebajas'];
   const AD_PROFILES = {
-    EG: { lang: 'ar', chips: AD_AR, ph: 'مثال: اطلب دلوقتي — أو سيبها فاضية وافتح صفحة منافس' },
-    MA: { lang: 'ar', chips: AD_GULF, ph: 'مثال: اطلب الآن — أو سيبها فاضية وافتح صفحة منافس' },
-    SA: { lang: 'ar', chips: AD_GULF, ph: 'مثال: اطلب الآن — أو سيبها فاضية وافتح صفحة منافس' },
-    AE: { lang: 'ar', chips: AD_GULF, ph: 'مثال: اطلب الآن — أو سيبها فاضية وافتح صفحة منافس' },
-    KW: { lang: 'ar', chips: AD_GULF, ph: 'مثال: اطلب الآن — أو سيبها فاضية وافتح صفحة منافس' },
-    QA: { lang: 'ar', chips: AD_GULF, ph: 'مثال: اطلب الآن — أو سيبها فاضية وافتح صفحة منافس' },
-    US: { lang: 'en', chips: AD_EN, ph: 'e.g. Shop now — or leave empty and open a competitor page' },
-    GB: { lang: 'en', chips: AD_EN, ph: 'e.g. Shop now — or leave empty and open a competitor page' },
-    CA: { lang: 'en', chips: AD_EN, ph: 'e.g. Shop now — or leave empty and open a competitor page' },
-    AU: { lang: 'en', chips: AD_EN, ph: 'e.g. Shop now — or leave empty and open a competitor page' },
+    EG: { lang: 'ar', chips: AD_AR, ph: 'مثال: مصحف · لعبة أطفال · منظم مطبخ' },
+    MA: { lang: 'ar', chips: AD_GULF, ph: 'مثال: مصحف · لعبة أطفال · منظم مطبخ' },
+    SA: { lang: 'ar', chips: AD_GULF, ph: 'مثال: مصحف · لعبة أطفال · منظم مطبخ' },
+    AE: { lang: 'ar', chips: AD_GULF, ph: 'مثال: مصحف · لعبة أطفال · منظم مطبخ' },
+    KW: { lang: 'ar', chips: AD_GULF, ph: 'مثال: مصحف · لعبة أطفال · منظم مطبخ' },
+    QA: { lang: 'ar', chips: AD_GULF, ph: 'مثال: مصحف · لعبة أطفال · منظم مطبخ' },
+    US: { lang: 'en', chips: AD_EN, ph: 'e.g. Quran · kids toy · kitchen organizer' },
+    GB: { lang: 'en', chips: AD_EN, ph: 'e.g. Quran · kids toy · kitchen organizer' },
+    CA: { lang: 'en', chips: AD_EN, ph: 'e.g. Quran · kids toy · kitchen organizer' },
+    AU: { lang: 'en', chips: AD_EN, ph: 'e.g. Quran · kids toy · kitchen organizer' },
     FR: { lang: 'fr', chips: AD_FR, ph: 'ex. Achetez maintenant — ou laissez vide et ouvrez une page concurrente' },
     DE: { lang: 'de', chips: AD_DE, ph: 'z. B. Jetzt kaufen — oder leer lassen und eine Konkurrenzseite öffnen' },
     ES: { lang: 'es', chips: AD_ES, ph: 'p. ej. Compra ahora — o déjalo vacío y abre una página de la competencia' },
-    ALL: { lang: '', chips: AD_AR.slice(0, 6).concat(AD_EN.slice(0, 6)), ph: 'مثال: اطلب دلوقتي / Shop now' },
+    ALL: { lang: '', chips: AD_AR.slice(0, 6).concat(AD_EN.slice(0, 6)), ph: 'مثال: مصحف · لعبة أطفال · منظم مطبخ' },
   };
 
   function applyAdCountry(country) {
@@ -1637,16 +1639,33 @@
     }
     const q = document.getElementById('adlib-query');
     if (q) q.placeholder = prof.ph;
-    const chips = document.getElementById('adlib-chips');
-    if (chips) {
-      chips.textContent = '';
-      prof.chips.forEach((t) => {
-        const b = document.createElement('button');
-        b.type = 'button'; b.className = 'adlib-chip'; b.textContent = t;
-        if (!/[\u0600-\u06FF]/.test(t)) b.dir = 'ltr';
-        chips.appendChild(b);
-      });
-    }
+    fillChips('adlib-chips', prof.chips);
+    fillChips('ttads-chips', prof.chips);
+    const tq = document.getElementById('ttads-query');
+    if (tq) tq.placeholder = prof.ph;
+  }
+
+  // مكوّن واحد لشرايح الكلمات الجاهزة — بيخدم تبويب فيسبوك وتبويب تيك توك.
+  function fillChips(id, list) {
+    const box = document.getElementById(id);
+    if (!box) return;
+    box.textContent = '';
+    list.forEach((t) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'adlib-chip'; b.textContent = t;
+      if (!/[؀-ۿ]/.test(t)) b.dir = 'ltr';
+      box.appendChild(b);
+    });
+  }
+  function bindChips(id, inputId) {
+    const box = document.getElementById(id), q = document.getElementById(inputId);
+    if (!box || !q) return;
+    box.addEventListener('click', (e) => {
+      const c = e.target.closest('.adlib-chip');
+      if (!c) return;
+      q.value = c.textContent.trim();
+      q.focus();
+    });
   }
 
   // قايمة منسدلة موحّدة بهوية التطبيق — بتلبس أي <select> وتفضل قيمته هي المصدر.
@@ -1731,16 +1750,9 @@
     btn.addEventListener('click', open);
     const q = document.getElementById('adlib-query');
     if (q) q.addEventListener('keydown', (e) => { if (e.key === 'Enter') open(); });
-    // Quick keyword chips fill the search box (one click = ready to open).
-    const chips = document.getElementById('adlib-chips');
-    if (chips && q) {
-      chips.addEventListener('click', (e) => {
-        const c = e.target.closest('.adlib-chip');
-        if (!c) return;
-        q.value = c.textContent.trim();
-        q.focus();
-      });
-    }
+    bindChips('adlib-chips', 'adlib-query');
+    bindChips('ttads-chips', 'ttads-query');
+    applyAdCountry(ctry ? ctry.value : 'EG');
   }
 
   // Ask the server what OS it's running on before anything renders a path or

@@ -784,7 +784,10 @@ function tiktokAdsUrl(o) {
   const q = String(o.query || '').trim();
   const c = /^[A-Z]{2}$/.test(o.country || '') ? o.country : 'EG';
   if (TT_EU.includes(c)) return `https://library.tiktok.com/ads?region=${c}&adv_name=${encodeURIComponent(q)}&query_type=1&sort_type=last_shown_date,desc`;
-  return `https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?region=${c}&period=30` + (q ? `&keyword=${encodeURIComponent(q)}` : '');
+  const period = ['7', '30', '180'].includes(String(o.period)) ? String(o.period) : '30';
+  // objective / likes / sort / language have no URL param on the site: the window's preload clicks them (see preload-tiktok-ads.js).
+  const f = ['objective', 'like', 'sort', 'lang'].filter((k) => o[k] && !/[|#&]/.test(String(o[k]))).map((k) => `${k}:${o[k]}`).join('|');
+  return `https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?region=${c}&period=${period}` + (q ? `&keyword=${encodeURIComponent(q)}` : '') + (f ? `#mg=${encodeURIComponent(f)}` : '');
 }
 
 registerEmbeds({

@@ -187,4 +187,54 @@ const { ipcRenderer } = require('electron');
     } catch (e) { console.warn('[ttads] tick', e && e.message); }
   }
   setInterval(tick, 1500);
+
+  // ── Filters chosen in MediaGrab's own tab ──────────────────────────────────
+  // The Creative Center keeps only period/region in its URL, so the other filters
+  // (objective · likes · sort · language) are applied by clicking the site's own
+  // controls by their visible label. Passed in the URL hash: #mg=objective:Conversions|like:...
+  function readFilters() {
+    try {
+      const m = /[#&]mg=([^&]*)/.exec(location.hash);
+      if (m) sessionStorage.setItem('mgTtFilters', decodeURIComponent(m[1]));
+      const raw = sessionStorage.getItem('mgTtFilters') || '';
+      const out = {};
+      raw.split('|').forEach((p) => { const i = p.indexOf(':'); if (i > 0) out[p.slice(0, i)] = p.slice(i + 1); });
+      return out;
+    } catch (e) { return {}; }
+  }
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  function fire(el) {
+    const r = el.getBoundingClientRect();
+    const o = { bubbles: true, cancelable: true, view: window, clientX: r.x + r.width / 2, clientY: r.y + r.height / 2, button: 0 };
+    ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click'].forEach((t) => el.dispatchEvent(new (t.indexOf('pointer') === 0 ? PointerEvent : MouseEvent)(t, o)));
+  }
+  function byText(t) {
+    const all = Array.from(document.querySelectorAll('body *')).filter((e) => e.offsetHeight > 0 && e.innerText && e.innerText.trim() === t);
+    all.sort((a, b) => a.getBoundingClientRect().y - b.getBoundingClientRect().y);
+    return all[0] || null;
+  }
+  async function pick(label, option) {
+    const t = byText(label); if (!t) return false;
+    fire(t); await sleep(900);
+    const o = byText(option); if (!o) { console.warn('[ttads] filter option missing:', option); fire(document.body); return false; }
+    fire(o); await sleep(900);
+    const away = byText('Top Ads Dashboard') || document.body;
+    fire(away); await sleep(1200);
+    return true;
+  }
+  async function applyFilters() {
+    if (!/\/inspiration\/topads\//.test(location.pathname)) return;
+    const f = readFilters();
+    if (!Object.keys(f).length || sessionStorage.getItem('mgTtApplied') === location.search + JSON.stringify(f)) return;
+    for (let i = 0; i < 50 && !byText('Objective') && !byText('Likes'); i++) await sleep(800);
+    await sleep(1200);
+    document.querySelectorAll('[class*=close]').forEach((e) => { try { e.click(); } catch (x) { /* popup already gone */ } });
+    await sleep(500);
+    if (f.objective) await pick('Objective', f.objective);
+    if (f.like) await pick('Likes', f.like);
+    if (f.lang) await pick('Ad Language', f.lang);
+    if (f.sort && f.sort !== 'For You') { const s = byText(f.sort); if (s) fire(s); }
+    sessionStorage.setItem('mgTtApplied', location.search + JSON.stringify(f));
+  }
+  applyFilters().catch((e) => console.warn('[ttads] filters', e && e.message));
 })();
