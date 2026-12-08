@@ -273,3 +273,12 @@ html[data-polish][data-theme="dark"] body{background:var(--page)}
 .launch-card:hover,.adlib-card:hover,.yt-card:hover{box-shadow:var(--pl-shadow-2);border-color:var(--line2)}
 .modal,.folder-pop,.toast{box-shadow:var(--pl-shadow-3);border-radius:var(--pl-r-lg)}
 .btn-primary:active,.btn-secondary:active{transform:translateY(1px)}
+
+.product-banner{display:flex;align-items:center;gap:12px;padding:8px 12px;margin:10px 0 4px;background:var(--acc-soft);border:1px solid var(--line);border-radius:var(--rc);min-width:0}
+.product-banner.hidden{display:none}
+.product-banner img{width:44px;height:44px;object-fit:cover;border-radius:var(--r);flex:none;background:var(--sub)}
+.product-banner img.hidden{display:none}
+.pb-txt{flex:1;min-width:0;display:flex;flex-direction:column}
+.pb-txt small{color:var(--mut);font-size:12px}
+.pb-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink);font-size:14px}
+.pb-x{padding:0 10px}

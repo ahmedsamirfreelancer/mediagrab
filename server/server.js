@@ -1415,7 +1415,7 @@ async function runDownloadOnce(task, entry, ctx) {
 
   let taskOutputDir = outputDir;
   if (subfolder) {
-    taskOutputDir = path.join(outputDir, sanitizeFilename(subfolder));
+    taskOutputDir = path.join(outputDir, ...String(subfolder).split('/').filter((x) => x.trim()).map(sanitizeFilename));
     ensureDir(taskOutputDir);
   } else if (organizeByAuthor && task.author) {
     taskOutputDir = path.join(outputDir, sanitizeFilename(task.author));

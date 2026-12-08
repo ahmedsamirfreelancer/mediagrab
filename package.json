@@ -30,6 +30,7 @@
   "build": {
     "appId": "com.arqami.mediagrab",
     "productName": "MediaGrab",
+    "protocols": [{ "name": "MediaGrab product", "schemes": ["mediagrab"] }],
     "directories": {
       "output": "dist",
       "buildResources": "build"

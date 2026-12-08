@@ -1246,7 +1246,8 @@ const gotLock = app.requestSingleInstanceLock();
 if (!gotLock) {
   app.quit();
 } else {
-  app.on('second-instance', () => {
+  app.on('second-instance', (_e, argv) => {
+    handleProductUrl((argv || []).find((a) => /^mediagrab:/i.test(a)));
     const win = mainWin;
     if (win) {
       if (win.isMinimized()) win.restore();
@@ -1254,6 +1255,41 @@ if (!gotLock) {
     }
   });
 }
+
+/* ─── mediagrab://product?name=…&image=URL&id=FS-xxx ─────────────────────────
+ * Opens the app in "product" mode: the renderer files every download under
+ * <Downloads>\منتجات\<id name>\صور|فيديوهات. Held until the renderer is up. */
+
+let pendingProduct = null;
+function handleProductUrl(raw) {
+  if (!raw) return;
+  let u;
+  try { u = new URL(String(raw).replace(/^"|"$/g, '')); } catch { return; }
+  if (u.protocol !== 'mediagrab:' || (u.hostname || u.pathname.replace(/\//g, '')) !== 'product') return;
+  const clip = (v, n) => String(v || '').replace(/[<>:"\/\|?*\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
+  const image = u.searchParams.get('image') || '';
+  pendingProduct = {
+    name: clip(u.searchParams.get('name'), 60),
+    id: clip(u.searchParams.get('id'), 30),
+    image: /^https?:\/\//i.test(image) ? image : '',
+  };
+  pushProduct();
+}
+function pushProduct() {
+  const win = mainWin;
+  if (!pendingProduct || !win || win.isDestroyed() || win.webContents.isLoading()) return;
+  if (win.isMinimized()) win.restore();
+  win.show(); win.focus();
+  win.webContents.send('product:open', pendingProduct);
+  pendingProduct = null;
+}
+ipcMain.handle('product:pending', () => { const p = pendingProduct; pendingProduct = null; return p; });
+try {
+  if (process.defaultApp && process.argv[1]) app.setAsDefaultProtocolClient('mediagrab', process.execPath, [path.resolve(process.argv[1])]);
+  else app.setAsDefaultProtocolClient('mediagrab');
+} catch {}
+app.on('open-url', (e, url) => { e.preventDefault(); handleProductUrl(url); });
+handleProductUrl(process.argv.find((a) => /^mediagrab:/i.test(a)));
 
 /* ─── macOS menu ─────────────────────────────────────────────────────────── */
 

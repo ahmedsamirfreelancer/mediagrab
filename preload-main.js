@@ -7,6 +7,11 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('electronAPI', {
+  product: {
+    pending: () => ipcRenderer.invoke('product:pending'),
+    onOpen: (cb) => ipcRenderer.on('product:open', (_e, data) => cb(data)),
+  },
+
   // The popups: one door for every platform. `open` shows the real site in
   // its own window with the download toolbar injected; `onDownload` fires
   // whenever something in one of those windows is queued.

@@ -254,7 +254,9 @@
         downloadSubs: state.settings.downloadSubs,
         cookiesFile: state.settings.cookiesFile,
         customArgs: state.settings.customArgs,
-        subfolder: getCurrentSubfolder(),
+        subfolder: state.product
+          ? state.product.folder + (info.kind === 'image' ? '/صور' : '/فيديوهات')
+          : getCurrentSubfolder(),
         downloadUrl: info.downloadUrl || null,
         hdDownloadUrl: info.hdDownloadUrl || null,
       });
@@ -266,7 +268,21 @@
 
   // Batch — we pre-create the queue rows with ids we control, then send those
   // exact ids to the server so its progress events match our rows.
+  /* Product mode (mediagrab://product…): every download is filed under
+   * <base>/منتجات/<id name>/صور or /فيديوهات, whatever door it came through. */
   async function startBatchDownload(items, opts = {}) {
+    const pr = state.product;
+    if (pr && items.length && (!opts.subfolder || opts.subfolder === pr.folder)) {
+      const isImg = (it) => it.kind === 'image';
+      const imgs = items.filter(isImg), vids = items.filter((it) => !isImg(it));
+      if (imgs.length) await startBatchDownloadRaw(imgs, Object.assign({}, opts, { subfolder: pr.folder + '/صور' }));
+      if (vids.length) await startBatchDownloadRaw(vids, Object.assign({}, opts, { subfolder: pr.folder + '/فيديوهات' }));
+      return;
+    }
+    return startBatchDownloadRaw(items, opts);
+  }
+
+  async function startBatchDownloadRaw(items, opts = {}) {
     if (!items.length) return;
     if (items.length >= 5 && !(await diskSpaceOk(items))) return;
 
@@ -637,6 +653,44 @@
     // so the server downloads them straight instead of through yt-dlp.
     const fb = window.electronAPI && window.electronAPI.facebook;
     if (fb && fb.onAdLibDownload) fb.onAdLibDownload(onAdLibraryDownload);
+  }
+
+  function openProduct(p) {
+    if (!p || !(p.name || p.id)) return;
+    const folder = 'منتجات/' + [p.id, p.name].filter(Boolean).join(' ');
+    state.product = { id: p.id, name: p.name, image: p.image, folder };
+    setSubfolder(folder);
+    const box = document.getElementById('product-banner');
+    if (box) {
+      box.classList.remove('hidden');
+      const img = box.querySelector('img');
+      if (img) { img.src = p.image || ''; img.classList.toggle('hidden', !p.image); }
+      box.querySelector('.pb-name').textContent = [p.id, p.name].filter(Boolean).join(' · ');
+    }
+    toast('وضع المنتج: ' + (p.name || p.id) + ' — كل تنزيل هيروح فولدره (صور / فيديوهات)', 'success');
+  }
+
+  function closeProduct() {
+    state.product = null;
+    setSubfolder('');
+    const box = document.getElementById('product-banner');
+    if (box) box.classList.add('hidden');
+  }
+
+  function bindProduct() {
+    const api = window.electronAPI && window.electronAPI.product;
+    if (!api) return;
+    api.onOpen(openProduct);
+    api.pending().then(openProduct).catch(() => {});
+    const x = document.getElementById('product-close');
+    if (x) x.addEventListener('click', closeProduct);
+    const o = document.getElementById('product-open');
+    if (o) o.addEventListener('click', () => {
+      if (!state.product) return;
+      const sep = state.env.sep || '\\';
+      const dir = currentBase() + sep + state.product.folder.split('/').join(sep);
+      window.electronAPI.shell.openPath(dir).then((d) => { if (d && d.success === false) toast('الفولدر لسه مفيهوش تحميلات', 'info'); });
+    });
   }
 
   function onEmbedDownload(data) {
@@ -1780,6 +1834,7 @@
     initSocket();
     initEvents();
     bindEmbedDownloads();
+    bindProduct();
     bindInstagramLoginButtons();
     bindFacebookLoginButtons();
     bindAdLibrary();
