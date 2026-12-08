@@ -3,9 +3,9 @@
    ⛔ ما بتغيّرش أي وظيفة/تخطيط/ألوان هوية — بس: ظل ناعم · حواف · حلقة تركيز · انتقالات · لوحة داكنة بتدرّج · دخول متدرّج. */
 :root{
   --pl-r:10px;--pl-r-lg:14px;--pl-line:#e3e1da;--pl-line-strong:#cfcdc4;
-  --pl-shadow-1:0 1px 2px rgba(31,44,74,.05);
-  --pl-shadow-2:0 1px 2px rgba(31,44,74,.05),0 6px 18px -8px rgba(31,44,74,.14);
-  --pl-shadow-3:0 2px 4px rgba(31,44,74,.06),0 18px 40px -16px rgba(31,44,74,.22);
+  --pl-shadow-1:0 1px 2px rgba(16,24,40,.05);
+  --pl-shadow-2:0 4px 12px -2px rgba(16,24,40,.08),0 2px 4px -2px rgba(16,24,40,.04);
+  --pl-shadow-3:0 12px 28px -6px rgba(16,24,40,.12),0 4px 8px -4px rgba(16,24,40,.06);
   --pl-focus:0 0 0 3px rgba(34,87,196,.16);--pl-ring:3px solid rgba(34,87,196,.28);
   --pl-ease:cubic-bezier(.2,.7,.2,1);--pl-dur:.16s;
 }
@@ -43,3 +43,6 @@ html[data-polish] :where(input:not([type=checkbox]):not([type=radio]),select,tex
 .pl-chip{display:inline-flex;align-items:center;gap:6px;min-height:22px;padding:0 9px;border-radius:999px;background:var(--brand-blue-soft,#ebf0fa);color:var(--brand-blue,#2257c4);font-size:13px;font-weight:600;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pl-chip.pl-warn{background:var(--brand-yellow-soft,#fdf1dc);color:var(--brand-yellow-ink,#9a620e)}
 @media (prefers-reduced-motion:reduce){.pl-in>*{animation:none}html[data-polish] *{transition-duration:.01s!important}.pl-card.pl-hover:hover,a.pl-card:hover{transform:none}}
+
+/* ظلال الوضع الليلي: أخف + حد أفتح بدل الظل */
+:root[data-theme="dark"]{--pl-shadow-1:0 1px 2px rgba(0,0,0,.25);--pl-shadow-2:0 4px 12px -2px rgba(0,0,0,.35),0 0 0 1px rgba(255,255,255,.04);--pl-shadow-3:0 12px 28px -6px rgba(0,0,0,.5),0 0 0 1px rgba(255,255,255,.06)}
