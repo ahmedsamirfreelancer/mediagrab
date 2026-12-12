@@ -57,7 +57,7 @@ const { ipcRenderer } = require('electron');
     if (layer && layer.isConnected) return layer;
     layer = document.createElement('div');
     layer.id = 'mg-tt-layer';
-    layer.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;overflow:visible;z-index:900;pointer-events:none;';
+    layer.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;overflow:visible;z-index:1;pointer-events:none;';
     document.documentElement.appendChild(layer);
     return layer;
   }

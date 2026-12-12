@@ -60,6 +60,35 @@ function serverJson(method, route, body) {
 
 /* ─── Opening a popup ────────────────────────────────────────────────────── */
 
+// Cookies a site sets WITHOUT an expiry are dropped when the app quits — that is the
+// "log in again every time" loop. Stretch them to a year in every persistent embed session,
+// and flush to disk when a window closes.
+const keepAlive = new Set();
+function keepSessionCookies(partition) {
+  if (!partition || keepAlive.has(partition)) return;
+  keepAlive.add(partition);
+  try {
+    const ses = session.fromPartition(partition);
+    const fix = async (c) => {
+      if (!c.session || !c.domain) return;
+      const host = c.domain.replace(/^\./, '');
+      try {
+        await ses.cookies.set({
+          url: `http${c.secure ? 's' : ''}://${host}${c.path || '/'}`,
+          name: c.name, value: c.value, domain: c.domain, path: c.path || '/',
+          secure: c.secure, httpOnly: c.httpOnly, sameSite: c.sameSite,
+          expirationDate: Math.floor(Date.now() / 1000) + 365 * 86400,
+        });
+      } catch {}
+    };
+    ses.cookies.on('changed', (_e, c, _cause, removed) => { if (!removed) fix(c); });
+    ses.cookies.get({}).then((all) => all.forEach(fix)).catch(() => {});
+  } catch {}
+}
+function flushSession(partition) {
+  try { const ses = session.fromPartition(partition); ses.flushStorageData(); ses.cookies.flushStore(); } catch {}
+}
+
 function createWindow(key, p, url, { guest = false } = {}) {
   const win = new BrowserWindow({
     icon: require('path').join(__dirname, '..', 'server', 'public', 'icon.png'),
@@ -85,7 +114,8 @@ function createWindow(key, p, url, { guest = false } = {}) {
 
   const id = win.webContents.id;
   winPlatform.set(id, key);
-  win.on('closed', () => winPlatform.delete(id));
+  if (!guest && p.partition) keepSessionCookies(p.partition);
+  win.on('closed', () => { winPlatform.delete(id); if (!guest && p.partition) flushSession(p.partition); });
 
   // A preload that throws leaves a window with no toolbar and no clue why,
   // which reads as "the download buttons disappeared".
