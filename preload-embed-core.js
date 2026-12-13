@@ -37,6 +37,8 @@ module.exports = function initEmbed(rules) {
     rescue: false,
     onTick: () => {},
     keepEmpty: null,
+    autoScroll: null,
+    blocked: null,
     decorate: () => {},
     buttons: () => [],
     scanMs: 1500,
@@ -460,6 +462,130 @@ module.exports = function initEmbed(rules) {
     return pop;
   }
 
+
+  /* ── auto-scroll + «download the whole channel» (R.autoScroll) ───────────
+   * Scrolls the listing to its end by itself (random 0.8–1.6s pause so the
+   * site is not hammered), stops when the count has not grown 3 steps in a
+   * row, when the user presses stop, or when the site throws a captcha
+   * (R.blocked). Posts are remembered as they pass, so a virtualised grid
+   * cannot lose the top ones. «Whole channel» then queues everything that was
+   * not downloaded before, in the order the page shows (Latest/Popular/Oldest). */
+
+  const AS = { run: null, key: '', seen: new Map(), mode: '', note: '', resume: false };
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+  function asStatus(text) {
+    AS.note = text || '';
+    const el = $('#mg-as');
+    if (!el) return;
+    el.textContent = AS.note;
+    el.style.display = AS.note ? '' : 'none';
+  }
+
+  function asGather() {
+    for (const btn of allButtons()) {
+      const id = btn.getAttribute('data-vid');
+      if (id && btn.getAttribute('data-url') && !AS.seen.has(id)) AS.seen.set(id, itemOf(btn));
+    }
+    return AS.seen.size;
+  }
+
+  function asPaint() {
+    const scrollBtn = $('#mg-autoscroll'), chanBtn = $('#mg-channel');
+    if (!scrollBtn) return;
+    const running = !!AS.run;
+    setLabel(scrollBtn, running ? '⏹ إيقاف الاسكرول' : '⇣ اسكرول تلقائي');
+    scrollBtn.classList.toggle('on', running && AS.mode === 'scroll');
+    setLabel(chanBtn, running && AS.mode === 'channel' ? '⏹ إيقاف' : (AS.resume && !running ? '▶ استكمال القناة' : '📥 حمّل القناة بالكامل'));
+    chanBtn.classList.toggle('on', running && AS.mode === 'channel');
+  }
+
+  async function asLoop(mode) {
+    const key = location.pathname + location.search;
+    if (key !== AS.key) { AS.key = key; AS.seen = new Map(); }
+    const run = { stop: false };
+    AS.run = run; AS.mode = mode; AS.resume = false; asPaint();
+    let last = asGather(), stalls = 0, end = false, why = '';
+    while (!run.stop) {
+      let blocked = '';
+      try { blocked = (R.blocked && R.blocked()) || ''; } catch {}
+      if (blocked) { why = blocked; break; }
+      const n = asGather();
+      if (n > last) { last = n; stalls = 0; } else stalls++;
+      asStatus('لقيت ' + n + ' فيديو… بسكرول');
+      if (stalls >= 3) { end = true; break; }
+      const cards = allButtons();
+      const lastCard = cards.length ? cards[cards.length - 1] : null;
+      try {
+        if (lastCard && lastCard.parentElement) lastCard.parentElement.scrollIntoView({ block: 'end' });
+        window.scrollBy(0, 1200);
+        const se = document.scrollingElement; if (se) se.scrollTop = se.scrollHeight;
+      } catch {}
+      await sleep(800 + Math.random() * 800 + (stalls ? 1200 : 0));
+    }
+    AS.run = null; AS.resume = !!why || (run.stop && mode === 'channel'); asPaint();
+    const n = asGather();
+    if (why) { asStatus('⚠️ وقفت: ' + why + ' — حلّها وبعدين دوس استكمال (' + n + ' فيديو لحد دلوقتي)'); return; }
+    if (run.stop) { asStatus('اتوقّف عند ' + n + ' فيديو'); return; }
+    if (!end) return;
+    if (mode === 'scroll') { asStatus('وصلت لآخر الحساب: ' + n + ' فيديو'); return; }
+    // channel: queue everything not downloaded before, in page order
+    const todo = [], skipped = [];
+    for (const it of AS.seen.values()) (downloaded.has(String(it.id)) ? skipped : todo).push(it);
+    if (!todo.length) { asStatus('كل الـ ' + n + ' فيديو اتحمّلوا قبل كده'); return; }
+    const ids = todo.map((i) => String(i.id));
+    for (const btn of allButtons()) if (ids.includes(btn.getAttribute('data-vid'))) { btn.dataset.done = '1'; paint(btn); }
+    queue(todo); track(todo.length);
+    asStatus('بحمّل ' + todo.length + ' من ' + n + (skipped.length ? ' · اتخطّيت ' + skipped.length + ' اتحمّلوا قبل كده' : ''));
+    asWatch(ids, n, skipped.length);
+  }
+
+  // When the queue drains, count what really landed (the app's downloaded list).
+  async function asWatch(ids, n, skipped) {
+    let calm = 0;
+    for (let i = 0; i < 4000 && calm < 3; i++) {
+      await sleep(3000);
+      let active = 1;
+      try { active = (await ipcRenderer.invoke('embed:active')).active || 0; } catch {}
+      calm = active === 0 && Date.now() - lastQueued > 4000 ? calm + 1 : 0;
+      if (AS.run) return;
+    }
+    let got = null;
+    try { got = await ipcRenderer.invoke('embed:downloadedIds'); } catch {}
+    if (!Array.isArray(got)) return;
+    const have = new Set(got.map(String));
+    const ok = ids.filter((id) => have.has(id)).length;
+    asStatus('اتحمّل ' + ok + ' من ' + ids.length + ' · فشل ' + (ids.length - ok)
+      + (skipped ? ' · اتخطّى ' + skipped : ''));
+  }
+
+  function asToggle(mode) {
+    if (AS.run) { AS.run.stop = true; return; }
+    if (mode === 'channel' && !AS.resume
+        && !confirm('هسكرول لآخر القناة لوحدي وبعدها أحمّل كل فيديوهاتها (اللي ما اتحمّلتش قبل كده) بنفس الترتيب المختار. أكمّل؟')) return;
+    asLoop(mode);
+  }
+
+  function asButtons() {
+    const a = textBtn('mg-txt', '⇣ اسكرول تلقائي', 'يسكرول لآخر الحساب لوحده ويعدّ الفيديوهات', () => asToggle('scroll'));
+    a.id = 'mg-autoscroll'; a.style.display = 'none';
+    const c = textBtn('mg-txt', '📥 حمّل القناة بالكامل', 'يسكرول لآخر الحساب ويحمّل كل الفيديوهات اللي ما اتحمّلتش', () => asToggle('channel'));
+    c.id = 'mg-channel'; c.style.display = 'none';
+    const st = document.createElement('span');
+    st.id = 'mg-as'; st.className = 'mg-cnt'; st.style.cssText = 'display:none;direction:rtl;font-size:12px;';
+    return [a, c, st];
+  }
+
+  function asSync(listing) {
+    const a = $('#mg-autoscroll'), c = $('#mg-channel');
+    if (!a) return;
+    const mode = R.autoScroll ? R.autoScroll() : '';
+    a.style.display = listing && mode ? '' : 'none';
+    c.style.display = listing && mode === 'profile' ? '' : 'none';
+    const row = $('#mg-asrow'); if (row) row.style.display = listing && mode ? 'flex' : 'none';
+    if (AS.key && AS.key !== location.pathname + location.search && !AS.run) { AS.seen = new Map(); AS.key = ''; AS.resume = false; asStatus(''); asPaint(); }
+  }
+
   /* progress: «3 / 12» + a hairline bar, only while something is downloading */
 
   let total = 0, lastQueued = 0, idlePolls = 0, pollTimer = null;
@@ -625,6 +751,13 @@ module.exports = function initEmbed(rules) {
     const bar = document.createElement('div');
     bar.id = 'mg-toolbar';
     bar.appendChild(toolbarRow());
+    if (R.autoScroll) {
+      const asRow = document.createElement('div');
+      asRow.id = 'mg-asrow';
+      asRow.style.cssText = 'display:none;flex-wrap:wrap;gap:8px;align-items:center;margin:0 12px 8px;';
+      for (const el of asButtons()) asRow.appendChild(el);
+      bar.appendChild(asRow);
+    }
     if (R.rescue) {
       const rescue = rescueRow();
       rescue.style.margin = '0 12px 8px';
@@ -662,6 +795,7 @@ module.exports = function initEmbed(rules) {
       refreshMain();
       if (listing) { for (const card of (R.cards() || [])) attach(card); }
       if (R.rescue) updateRescue(listing);
+      if (R.autoScroll) asSync(listing);
       R.onTick();
     } catch (e) {
       // The sweep runs every 1.5s, so log the reason once instead of

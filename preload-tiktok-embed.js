@@ -54,6 +54,10 @@ initEmbed({
   // blank. Say why, and put «Latest» back in one tap.
   onTick() { sortNote(); },
   keepEmpty() { return sortBlank(); },
+
+  // 13/12: auto-scroll everywhere a listing is; «whole channel» on a profile.
+  autoScroll() { return /^\/@[^/]+\/?$/.test(location.pathname) ? 'profile' : 'search'; },
+  blocked() { return captchaUp() ? 'ظهرت كابتشا من تيك توك' : ''; },
 });
 
 /* ── blank Popular/Oldest on a profile ─────────────────────────────────── */
