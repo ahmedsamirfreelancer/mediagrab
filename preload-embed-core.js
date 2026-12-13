@@ -36,6 +36,7 @@ module.exports = function initEmbed(rules) {
     current: () => null,
     rescue: false,
     onTick: () => {},
+    keepEmpty: null,
     decorate: () => {},
     buttons: () => [],
     scanMs: 1500,
@@ -601,6 +602,8 @@ module.exports = function initEmbed(rules) {
     if (key !== lastKey) { lastKey = key; emptySince = Date.now(); sawCards = false; reloaded = false; }
     if (!listing) { row.style.display = 'none'; return; }
     if (allButtons().length > 0) { sawCards = true; row.style.display = 'none'; return; }
+    // The platform's own note explains this blank (and a reload would only reset the sort).
+    try { if (R.keepEmpty && R.keepEmpty()) { row.style.display = 'none'; emptySince = Date.now(); return; } } catch {}
     const waited = Date.now() - emptySince;
     if (!sawCards && !reloaded && waited > EMPTY_AFTER_MS && !needsLogin()) {
       reloaded = true; emptySince = Date.now();

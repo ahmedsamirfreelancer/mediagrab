@@ -454,6 +454,8 @@ async function persistTiktokCookies() {
   return { saved: ttCookies.length, file };
 }
 
+ipcMain.handle('embed:ttLoggedIn', () => isTiktokLoggedIn().catch(() => false));
+
 async function isTiktokLoggedIn() {
   const ses = session.fromPartition(TT_SESSION_PARTITION);
   // TikTok sets `sessionid` (httpOnly) once logged in.
