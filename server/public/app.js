@@ -182,7 +182,7 @@
 
     socket.on('download:complete', (data) => {
       updateQueueItem(data.id, { progress: 100, status: 'completed', filePath: data.filePath, title: data.title });
-      const msg = data.dedupe
+      const msg = data.copied ? `اتنسخ للفولدر (كان متحمّل قبل كده): ${truncate(data.title || 'فيديو', 40)}` : data.dedupe
         ? `سبق تنزيله: ${truncate(data.title || 'فيديو', 45)}`
         : data.skipped
           ? `تم تخطّى (موجود): ${truncate(data.title || 'فيديو', 50)}`
@@ -197,7 +197,9 @@
 
     socket.on('download:error', (data) => {
       updateQueueItem(data.id, { status: 'error', error: data.error });
-      toast('التحميل ماكملش — جرّب تاني', 'error');
+      const failed = state.queue.get(data.id);
+      toast('ماتحمّلش: ' + truncate((failed && failed.title) || data.title || 'فيديو', 45) + (data.error ? ' — ' + truncate(String(data.error), 60) : ''),
+        'error', 15000, [{ label: '↻ إعادة المحاولة', onClick: () => retryDownload(data.id) }]);
       onTaskFinished(data.id, 'error');
     });
 
@@ -299,7 +301,9 @@
     }));
 
     for (const it of enriched) {
-      addQueueItem({ id: it.id, title: it.title, thumbnail: it.thumbnail, url: it.url, status: 'queued', progress: 0 });
+      // Keep where it was going, so «إعادة المحاولة» lands in the SAME folder.
+      addQueueItem({ id: it.id, title: it.title, thumbnail: it.thumbnail, url: it.url, status: 'queued', progress: 0,
+        platform: it.platform, kind: it.kind, batchOpts: opts });
     }
     state.activeBatch = { ids: new Set(enriched.map((e) => e.id)), total: enriched.length, finished: 0, errors: 0, skipped: 0 };
 
@@ -774,6 +778,7 @@
       const title = batch.errors === 0
         ? `اكتملت ${ok} تحميلات`
         : `اكتمل ${ok}/${batch.total} (فشل ${batch.errors})`;
+      if (batch.errors > 0) toast(`فشل ${batch.errors} من ${batch.total} — دوس «إعادة المحاولة» جنب كل واحد في الطابور`, 'error', 15000);
       const body = batch.skipped > 0 ? `(${batch.skipped} متخطّى)` : '';
       notifyUser(title, body);
       state.activeBatch = null;
@@ -958,6 +963,9 @@
     const el = dom.queueList.querySelector(`[data-queue-id="${cssEscape(id)}"]`);
     if (el) el.remove();
     state.queue.delete(id);
+    if (item.batchOpts) {
+      return startBatchDownloadRaw([{ url: item.url, title: item.title, platform: item.platform, kind: item.kind }], item.batchOpts);
+    }
     startDownload(item.url, {
       title: item.title, url: item.url,
       thumbnail: item.thumbnail,

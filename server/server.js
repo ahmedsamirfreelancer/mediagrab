@@ -493,6 +493,17 @@ function sanitizeFilename(name) {
     .trim() || 'video';
 }
 
+// Append " [<videoId>]" so two posts with the same caption never share (and
+// overwrite / skip as "already there") one file. Keeps the 80-char cap.
+function withVideoIdSuffix(base, vidId) {
+  if (!vidId) return base;
+  const id = String(vidId).replace(/[^\w-]/g, '');
+  if (!id || base.includes(id)) return base;
+  const room = Math.max(10, 80 - id.length - 3);
+  const head = String(base).substring(0, room).replace(/[. ]+$/, '').trim() || 'video';
+  return head + ' [' + id + ']';
+}
+
 function isHttpUrl(s) {
   if (typeof s !== 'string') return false;
   try {
@@ -1405,13 +1416,13 @@ async function runDownloadOnce(task, entry, ctx) {
   const vidId = extractVideoId(task);
   const titleForName = (task.title && String(task.title).trim())
     || (vidId ? `Video ${vidId}` : `Video ${String(task.id).slice(0, 8)}`);
-  const filenameBase = applyFilenameTemplate(filenameTemplate, {
+  const filenameBase = withVideoIdSuffix(applyFilenameTemplate(filenameTemplate, {
     title: titleForName,
     author: task.author,
     id: task.id,
     platform: task.platform || plat,
     quality,
-  });
+  }), vidId);
 
   let taskOutputDir = outputDir;
   if (subfolder) {
@@ -1422,21 +1433,32 @@ async function runDownloadOnce(task, entry, ctx) {
     ensureDir(taskOutputDir);
   }
 
-  // Cross-session dedupe (skipped for per-product folder downloads so the
-  // same video can live in each product's folder).
-  if (skipExisting && !ignoreGlobalDedupe) {
-    const vid = extractVideoId(task);
-    const prior = isAlreadyDownloaded(plat, vid);
-    if (prior && fs.existsSync(prior.filePath)) {
+  // Already downloaded this exact video (by id)? Every requested video must
+  // still end up in THIS folder: if the earlier copy lives elsewhere, copy it
+  // here; if it's already here, skip. Only trust records whose filename carries
+  // the video id — older title-only names could belong to a different video
+  // that happened to share the caption, so those get a fresh download.
+  if (skipExisting && vidId) {
+    const prior = isAlreadyDownloaded(plat, vidId);
+    const priorIsAudio = !!(prior && /\.(mp3|m4a)$/i.test(prior.filePath || ''));
+    if (prior && prior.filePath && prior.filePath.includes(vidId) && priorIsAudio === (quality === 'audio') && fs.existsSync(prior.filePath)) {
+      let finalPath = prior.filePath;
+      let copied = false;
+      if (path.resolve(path.dirname(prior.filePath)).toLowerCase() !== path.resolve(taskOutputDir).toLowerCase()) {
+        const dest = path.join(taskOutputDir, path.basename(prior.filePath));
+        if (!fs.existsSync(dest)) { fs.copyFileSync(prior.filePath, dest); copied = true; }
+        finalPath = dest;
+        recordDownloaded(plat, vidId, finalPath);
+      }
       emitProgress(task.id, {
         title: task.title, progress: 100, speed: '',
-        status: 'completed', filePath: prior.filePath,
-        skipped: true, dedupe: true,
+        status: 'completed', filePath: finalPath,
+        skipped: !copied, dedupe: !copied, copied,
       });
       pushCompleted({
         id: task.id, title: task.title, platform: plat,
-        filePath: prior.filePath, completedAt: new Date().toISOString(),
-        skipped: true, dedupe: true,
+        filePath: finalPath, completedAt: new Date().toISOString(),
+        skipped: !copied, dedupe: !copied, copied,
       });
       activeDownloads.delete(task.id);
       return;
