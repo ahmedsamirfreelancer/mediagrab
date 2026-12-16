@@ -27,8 +27,8 @@ const { ipcRenderer } = require('electron');
 
   function toast(msg, bg) {
     let t = document.getElementById('mg-tt-toast');
-    if (!t) { t = document.createElement('div'); t.id = 'mg-tt-toast'; t.style.cssText = 'position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:2147483647;color:#fff;padding:10px 16px;border-radius:10px;font:600 14px system-ui,Tahoma;direction:rtl'; document.documentElement.appendChild(t); }
-    t.style.background = bg || '#16a34a'; t.textContent = msg; t.style.display = 'block';
+    if (!t) { t = document.createElement('div'); t.id = 'mg-tt-toast'; t.style.cssText = 'position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:2147483647;color:#f6f5f1;padding:11px 16px;border-radius:12px;font:600 13px/1.4 \'Segoe UI\',system-ui,Tahoma;direction:rtl;box-shadow:0 18px 40px -12px rgba(0,0,0,.5)'; document.documentElement.appendChild(t); }
+    t.style.background = '#17161a'; t.style.borderInlineStart = '3px solid ' + (bg === '#b91c1c' ? '#f08a82' : '#35c3b4'); t.textContent = msg; t.style.display = 'block';
     clearTimeout(t._h); t._h = setTimeout(() => { t.style.display = 'none'; }, 2500);
   }
 
@@ -141,11 +141,11 @@ const { ipcRenderer } = require('electron');
     return k ? o[k] : '';
   }
 
-  // Same calm pill as the Facebook library strip: brand blue, soft green once queued.
+  // Same calm pill as the Facebook library strip: teal, neutral once queued.
   function styleDl(dl, isDone) {
-    dl.textContent = isDone ? '✓ اتحمّل' : '⬇ تحميل';
-    dl.style.cssText = 'flex:1;height:30px;border-radius:6px;font:700 13px system-ui,Tahoma;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.25);border:1px solid '
-      + (isDone ? '#bfe3cb;background:#e8f6ed;color:#15803d' : '#2257c4;background:#2257c4;color:#fff');
+    dl.textContent = isDone ? '✓ اتنزّل' : '⬇ نزّل';
+    dl.style.cssText = 'flex:1;height:30px;border-radius:999px;font:700 13px \'Segoe UI\',system-ui,Tahoma;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.2);border:0;'
+      + (isDone ? 'background:#f0eee9;color:#47444d' : 'background:#0a7d74;color:#fff');
   }
 
   async function downloadAd(id, href, btn) {

@@ -19,6 +19,7 @@
  */
 const { ipcRenderer, webFrame } = require('electron');
 const { setLabel, svgIcon } = require('./preload-icons.js');
+const bar = require('./embed/bar.js');
 
 (function () {
   const CARD_FLAG = 'mgAdCard';        // dataset flag marking a processed card
@@ -60,12 +61,16 @@ const { setLabel, svgIcon } = require('./preload-icons.js');
   }
 
   function toast(msg, bg) {
+    const bad = bg === '#b91c1c';
     const t = document.createElement('div');
     t.textContent = msg;
-    t.style.cssText = 'position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:2147483647;background:' + (bg || '#16a34a') + ';color:#fff;padding:10px 18px;border-radius:10px;font-family:sans-serif;font-size:13px;font-weight:700;box-shadow:0 4px 18px rgba(0,0,0,.6);direction:rtl;';
+    t.style.cssText = 'position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:2147483647;background:#17161a;color:#f6f5f1;'
+      + 'padding:11px 16px;border-radius:12px;font:600 13px/1.4 \'Segoe UI\',system-ui,Tahoma,sans-serif;box-shadow:0 18px 40px -12px rgba(0,0,0,.5);direction:rtl;'
+      + 'border-inline-start:3px solid ' + (bad ? '#f08a82' : '#35c3b4') + ';';
     document.body.appendChild(t);
-    setTimeout(() => { try { t.remove(); } catch {} }, 2200);
+    setTimeout(() => { try { t.remove(); } catch {} }, 2400);
   }
+
 
   // Decode a Facebook l.php redirect (l.facebook.com/l.php?u=ENCODED) to the
   // real landing URL. Pass-through for already-direct links.
@@ -303,9 +308,9 @@ const { setLabel, svgIcon } = require('./preload-icons.js');
 
   // Calm, small download pill: brand blue, or soft green once downloaded.
   function styleDl(dl, done) {
-    dl.replaceChildren(svgIcon(done ? 'check' : 'download', 15), document.createTextNode(done ? 'اتحمّل' : 'تحميل'));
-    dl.style.cssText = 'display:inline-flex;align-items:center;gap:0;height:30px;padding:0 12px;border-radius:6px;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap;flex:none;border:1px solid '
-      + (done ? '#bfe3cb;background:#e8f6ed;color:#15803d;' : '#2257c4;background:#2257c4;color:#fff;');
+    dl.replaceChildren(svgIcon(done ? 'check' : 'download', 15), document.createTextNode(done ? 'اتنزّل' : 'نزّل'));
+    dl.style.cssText = 'display:inline-flex;align-items:center;gap:0;height:30px;padding:0 12px;border-radius:999px;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap;flex:none;border:0;'
+      + (done ? 'background:#f0eee9;color:#47444d;' : 'background:#0a7d74;color:#fff;');
   }
 
   function markDone(id) {
@@ -338,7 +343,7 @@ const { setLabel, svgIcon } = require('./preload-icons.js');
     cb.type = 'checkbox';
     cb.className = 'mg-card-sel';
     cb.setAttribute('data-adid', id);
-    cb.style.cssText = 'width:18px;height:18px;margin:0 0 0 8px;cursor:pointer;accent-color:#2257c4;display:none;';
+    cb.style.cssText = 'width:18px;height:18px;margin:0 0 0 8px;cursor:pointer;accent-color:#0a7d74;display:none;';
     cb.addEventListener('click', (e) => e.stopPropagation(), true);
     cb.addEventListener('change', updateSelCount);
 
@@ -348,7 +353,7 @@ const { setLabel, svgIcon } = require('./preload-icons.js');
     dl.className = 'mg-card-dl';
     dl.setAttribute('data-adid', id);
     styleDl(dl, downloadedSet.has(String(id)));
-    dl.title = 'حمّل إبداع الإعلان (صورة/فيديو)';
+    dl.title = 'نزّل الإعلان نفسه (صورة أو فيديو)';
     dl.addEventListener('click', (e) => {
       e.preventDefault(); e.stopPropagation();
       const n = sendDownload([data()]);
@@ -427,19 +432,39 @@ const { setLabel, svgIcon } = require('./preload-icons.js');
     return findCards().map(({ id, card }) => readCard(card, id));
   }
 
+  // One button: «نزّل الظاهر (n)», or «نزّل المتعلّم (n)» while selecting.
+  // A big batch asks on the button itself (press again within 4s).
+  let armed = 0;
+  function mainState() {
+    if (document.documentElement.classList.contains('mg-selecting')) {
+      const k = document.querySelectorAll('.mg-card-sel:checked').length;
+      return k ? { label: '⬇ نزّل المتعلّم (' + k + ')', run: downloadSelected } : { label: '⬇ علّم على الإعلانات', none: true };
+    }
+    const n = document.querySelectorAll('.mg-card-dl[data-adid]').length;
+    if (!n) return { label: '⬇ نزّل', none: true, title: 'مفيش إعلانات ظاهرة لسه' };
+    return { label: '⬇ نزّل الظاهر (' + n + ')', run: downloadAllVisible, big: n >= 10, n };
+  }
   function updateSelCount() {
-    const n = document.querySelectorAll('.mg-card-sel:checked').length;
-    const el = document.getElementById('mg-sel-btn');
-    if (el) setLabel(el, '⬇ حمّل المحدد (' + n + ')');
+    const a = mainState();
+    if (armed && Date.now() - armed < 4000 && a.big) return bar.setMain('✓ متأكد؟ دوس تاني (' + a.n + ')', true);
+    armed = 0;
+    bar.setMain(a.label, !a.none, a.title || '');
+  }
+  function runMain() {
+    const a = mainState();
+    if (a.none) return;
+    if (a.big && !(armed && Date.now() - armed < 4000)) { armed = Date.now(); updateSelCount(); setTimeout(updateSelCount, 4100); return; }
+    armed = 0;
+    a.run();
+    updateSelCount();
   }
 
   function downloadAllVisible() {
     const data = allCardData();
     if (!data.length) { toast('مفيش إعلانات ظاهرة', '#b91c1c'); return; }
-    if (!confirm('هتحمّل إبداعات ' + data.length + ' إعلان ظاهرين. متأكد؟')) return;
     const n = sendDownload(data);
     data.forEach((d) => markDone(d.id));
-    if (n) toast('ضفنا ' + n + ' للطابور');
+    if (n) toast('بننزّل ' + n + ' إعلان');
   }
 
   function downloadSelected() {
@@ -455,7 +480,7 @@ const { setLabel, svgIcon } = require('./preload-icons.js');
     const n = sendDownload(items);
     items.forEach((d) => markDone(d.id));
     updateSelCount();
-    if (n) toast('ضفنا ' + n + ' للطابور');
+    if (n) toast('بننزّل ' + n + ' إعلان');
   }
 
   async function refreshDownloadedMarks() {
@@ -490,95 +515,42 @@ const { setLabel, svgIcon } = require('./preload-icons.js');
       '.mg-card-bar .mg-ic{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border:0;border-radius:6px;background:transparent;color:#65676b;cursor:pointer;padding:0;}' +
       '.mg-card-bar .mg-ic svg{margin:0 !important;vertical-align:0 !important;}' +
       '.mg-card-bar .mg-ic:hover{background:#f0f2f5;color:#1c1e21;}' +
-      '.mg-card-bar .mg-ic.mg-ok{color:#15803d;background:#e8f6ed;}' +
+      '.mg-card-bar .mg-ic.mg-ok{color:#0a7d74;background:#e2f2ef;}' +
       '.mg-card-bar .mg-card-dl svg{margin:0 0 0 6px !important;vertical-align:0 !important;}';
     (document.head || document.documentElement).appendChild(s);
   }
 
   function injectToolbar() {
-    if (document.getElementById('mg-toolbar')) return;
-    if (!document.body) return;
-
-    const bar = document.createElement('div');
-    bar.id = 'mg-toolbar';
-    bar.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:2147483647;background:#1f2c4a;color:#fff;display:flex;align-items:center;gap:8px;padding:10px 16px;font-size:13px;box-shadow:0 2px 16px rgba(0,0,0,.7);direction:rtl;border-bottom:1px solid #2a2740;flex-wrap:wrap;';
-
-    const brand = document.createElement('strong');
-    brand.textContent = 'MediaGrab · مكتبة الإعلانات';
-    brand.style.cssText = 'color:#8fb3f5;font-size:15px;white-space:nowrap;margin-left:6px;';
-    bar.appendChild(brand);
-
-    const dlAll = document.createElement('button');
-    setLabel(dlAll, '⬇ حمّل كل الظاهر');
-    dlAll.style.cssText = btnStyle('#2257c4');
-    dlAll.addEventListener('click', downloadAllVisible);
-    bar.appendChild(dlAll);
-
-    const selToggle = document.createElement('button');
-    setLabel(selToggle, '☑ تحديد');
-    selToggle.style.cssText = btnStyle('rgba(255,255,255,.12)');
-    bar.appendChild(selToggle);
-
-    const selBtn = document.createElement('button');
-    selBtn.id = 'mg-sel-btn';
-    setLabel(selBtn, '⬇ حمّل المحدد (0)');
-    selBtn.style.cssText = btnStyle('#2257c4') + 'display:none;';
-    selBtn.addEventListener('click', downloadSelected);
-    bar.appendChild(selBtn);
-
-    selToggle.addEventListener('click', () => {
-      const on = document.documentElement.classList.toggle('mg-selecting');
-      setLabel(selToggle, on ? '✓ خلّصت تحديد' : '☑ تحديد');
-      selToggle.style.background = on ? '#2257c4' : 'rgba(255,255,255,.12)';
-      selBtn.style.display = on ? '' : 'none';
-      for (const cb of document.querySelectorAll('.mg-card-sel')) cb.style.display = on ? 'block' : 'none';
-      if (!on) { for (const cb of document.querySelectorAll('.mg-card-sel:checked')) cb.checked = false; updateSelCount(); }
+    if (document.getElementById('mg-toolbar') || !document.body) return;
+    bar.injectStyle();
+    const el = bar.build({
+      folder: defaultFolder,
+      folderNote: 'وكل إعلان بيتحفظ جوّه فولدر باسم صفحته.',
+      onFolder: (n) => bar.setPath([baseDir, n].filter(Boolean).join('\\')),
+      onOpenFolder: () => ipcRenderer.invoke('embed:openFolder', currentFolder()),
+      main: runMain,
+      onSelect: (on) => {
+        document.documentElement.classList.toggle('mg-selecting', on);
+        for (const cb of document.querySelectorAll('.mg-card-sel')) { cb.style.display = on ? 'block' : 'none'; if (!on) cb.checked = false; }
+        updateSelCount();
+      },
+      menu: [
+        { icon: 'reset', label: 'شيل علامات «اتنزّل»', onClick: resetMarks },
+        { icon: 'stop', label: 'وقّف التحميلات', onClick: async () => {
+          try { const r = await ipcRenderer.invoke('embed:stopAll'); toast('وقفنا ' + ((r && r.cancelled) || 0) + ' تحميل'); } catch (e) { console.error('[MediaGrab] stopAll', e && e.message); }
+        } },
+      ],
+      onBack: () => { try { history.back(); } catch {} },
+      onClose: () => ipcRenderer.invoke('embed:close').catch(() => {}),
     });
-
-    const reset = document.createElement('button');
-    setLabel(reset, '↺ صفّر');
-    reset.style.cssText = btnStyle('rgba(255,255,255,.12)');
-    reset.addEventListener('click', resetMarks);
-    bar.appendChild(reset);
-
-    const stopBtn = document.createElement('button');
-    setLabel(stopBtn, '⏹ إيقاف');
-    stopBtn.style.cssText = btnStyle('rgba(255,255,255,.12)');
-    stopBtn.addEventListener('click', async () => {
-      try {
-        const r = await ipcRenderer.invoke('embed:stopAll');
-        setLabel(stopBtn, '⏹ وقفنا ' + ((r && r.cancelled) || 0));
-        setTimeout(() => { setLabel(stopBtn, '⏹ إيقاف'); }, 2500);
-      } catch {}
-    });
-    bar.appendChild(stopBtn);
-
-    const openBtn = document.createElement('button');
-    setLabel(openBtn, '📂 فتح المجلد');
-    openBtn.style.cssText = btnStyle('rgba(255,255,255,.12)');
-    openBtn.addEventListener('click', () => { ipcRenderer.invoke('embed:openFolder', currentFolder()); });
-    bar.appendChild(openBtn);
-
-    // Real window close — see the note in the embed preloads: a full-screen
-    // window on macOS has no visible traffic lights.
-    const closeWin = document.createElement('button');
-    setLabel(closeWin, '✕ إغلاق النافذة');
-    closeWin.title = 'يقفل النافذة ويرجّعك للبرنامج';
-    closeWin.style.cssText = btnStyle('rgba(255,255,255,.12)');
-    closeWin.addEventListener('click', () => {
-      ipcRenderer.invoke('embed:close').catch(() => {});
-    });
-    bar.appendChild(closeWin);
-
-    const note = document.createElement('span');
-    setLabel(note, '📁 كل إعلان بيتحفظ في فولدر باسم صفحته');
-    note.style.cssText = 'opacity:.65;font-size:12px;white-space:nowrap;margin-right:auto;';
-    bar.appendChild(note);
-
-    (document.body || document.documentElement).appendChild(bar);
+    (document.body || document.documentElement).appendChild(el);
+    const theme = () => ipcRenderer.invoke('embed:theme').then((t) => bar.setDark(t === 'dark')).catch(() => {});
+    theme();
+    setInterval(theme, 4000);
+    ipcRenderer.invoke('embed:baseDir').then((b) => { baseDir = b || ''; bar.setPath(baseDir); }).catch(() => {});
     pushPageDown();
     setTimeout(pushPageDown, 400);
-    window.addEventListener('resize', pushPageDown); // the bar wraps when narrow
+    window.addEventListener('resize', pushPageDown);
   }
 
   function pushPageDown() {
@@ -632,7 +604,10 @@ const { setLabel, svgIcon } = require('./preload-icons.js');
       // Bars whose ad is gone (Facebook re-rendered/virtualised it) must not linger.
       document.querySelectorAll('.mg-card-bar').forEach((b) => { if (!live.has(b.getAttribute('data-adid'))) b.remove(); });
       for (const { id, card } of found) injectCardOverlay(id, card);
-    } catch {}
+      updateSelCount();
+    } catch (e) {
+      if (!tick.reported) { tick.reported = true; console.error('[MediaGrab] adlib tick failed:', e && (e.stack || e.message)); }
+    }
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', tick);

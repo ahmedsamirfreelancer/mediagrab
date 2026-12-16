@@ -216,17 +216,17 @@ function overlay() {
   const ov = document.createElement('div');
   ov.id = 'mg-loading';
   ov.style.cssText = 'position:fixed;inset:0;z-index:2147483646;display:flex;flex-direction:column;'
-    + 'align-items:center;justify-content:center;gap:16px;background:rgba(8,7,14,.92);color:#fff;'
+    + 'align-items:center;justify-content:center;gap:16px;background:rgba(17,18,21,.94);color:#edecf0;'
     + 'font-family:sans-serif;direction:rtl;text-align:center;padding:24px;';
   // Built node by node, never innerHTML — Instagram enforces Trusted Types,
   // where an innerHTML assignment throws and the overlay never appears.
-  const spin = node('div', '', 'width:46px;height:46px;border:5px solid #46433e;border-top-color:#8fb3f5;'
+  const spin = node('div', '', 'width:46px;height:46px;border:4px solid #3a3b42;border-top-color:#35c3b4;'
     + 'border-radius:50%;animation:mgspin .9s linear infinite;');
   spin.id = 'mg-load-spin';
   const msg = node('div', '', 'font-size:16px;font-weight:700;max-width:420px;line-height:1.7;');
   msg.id = 'mg-load-msg';
   setMessage(msg, '⏳ بنجيب نتايج البحث من إنستجرام…', 'الاسم الطويل بياخد ثواني أكتر — استنى شوية');
-  const dismiss = node('button', 'تجاهل', 'background:#46433e;color:#fff;border:none;border-radius:8px;'
+  const dismiss = node('button', 'تجاهل', 'background:#2a2b31;color:#edecf0;border:none;border-radius:10px;'
     + 'padding:8px 16px;font-size:13px;font-weight:700;cursor:pointer;');
   dismiss.id = 'mg-load-x';
   ov.appendChild(spin);
@@ -296,7 +296,7 @@ initEmbed({
         id: m[2],
         url: 'https://www.instagram.com/' + m[1] + '/' + m[2] + '/',
         kind: video ? 'video' : 'photo',
-        color: video ? '#2257c4' : '#1f2c4a',
+        color: video ? '#0a7d74' : '#17161a',
       });
     }
     return out;
@@ -313,9 +313,8 @@ initEmbed({
     badge.className = 'mg-type';
     badge.setAttribute('data-vid', card.id);
     setLabel(badge, card.kind === 'video' ? '🎬 فيديو' : '📷 صورة');
-    badge.style.cssText = 'position:absolute;top:42px;left:8px;z-index:50;padding:3px 8px;border-radius:7px;'
-      + 'font-size:11px;font-weight:700;color:#fff;direction:rtl;box-shadow:0 1px 4px rgba(0,0,0,.6);'
-      + 'background:' + (card.kind === 'video' ? '#16a34a' : '#6b7280') + ';';
+    badge.style.cssText = 'position:absolute;top:44px;left:8px;z-index:50;display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:999px;'
+      + "font:600 11px/1 'Segoe UI',system-ui,Tahoma,sans-serif;color:#fff;direction:rtl;background:rgba(23,22,26,.66);";
     card.el.appendChild(badge);
   },
 

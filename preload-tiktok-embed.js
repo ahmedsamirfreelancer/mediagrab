@@ -6,6 +6,7 @@
  */
 
 const { ipcRenderer } = require('electron');
+const bar = require('./embed/bar.js');
 const initEmbed = require('./preload-embed-core.js');
 
 // A post link: /@user/video/123 or /@user/photo/123 (photo = slideshow post).
@@ -75,8 +76,8 @@ function sortBlank() {
   return /^\/@[^/]+\/?$/.test(location.pathname) && (label === 'Popular' || label === 'Oldest')
     && !document.querySelector('a[href*="/video/"] img, a[href*="/photo/"] img');
 }
+let sortShown = false;
 function sortNote() {
-  let note = document.getElementById('mg-sort-note');
   const active = document.querySelector('button.TUXSegmentedControl-item[data-active="true"]');
   const label = active && (active.getAttribute('aria-label') || '');
   const onProfile = /^\/@[^/]+\/?$/.test(location.pathname);
@@ -84,30 +85,21 @@ function sortNote() {
     && !document.querySelector('a[href*="/video/"] img, a[href*="/photo/"] img');
   const key = location.pathname + '|' + label;
   if (key !== blankKey || !blank) { blankKey = key; blankSince = blank ? Date.now() : 0; }
-  if (!blank || captchaUp() || Date.now() - blankSince < 5000) { if (note) note.style.display = 'none'; return; }
+  if (!blank || captchaUp() || Date.now() - blankSince < 5000) {
+    if (sortShown) { sortShown = false; bar.note(''); }
+    return;
+  }
   if (ttLogged === null) {
     ttLogged = false;
     ipcRenderer.invoke('embed:ttLoggedIn').then((v) => { ttLogged = !!v; }).catch(() => {});
   }
-  if (!note) {
-    note = document.createElement('div');
-    note.id = 'mg-sort-note';
-    note.style.cssText = 'position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:2147483000;'
-      + 'display:flex;gap:10px;align-items:center;background:#1f1f1f;color:#fff;border:1px solid #444;'
-      + 'border-radius:12px;padding:8px 14px;font:14px/1.5 Tahoma,Arial,sans-serif;direction:rtl;max-width:92vw;';
-    const msg = document.createElement('span'); msg.id = 'mg-sort-msg'; note.appendChild(msg);
-    const mk = (id, t, fn) => { const b = document.createElement('button'); b.id = id; b.textContent = t;
-      b.style.cssText = 'background:#2257c4;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer;font:inherit;';
-      b.onclick = fn; note.appendChild(b); return b; };
-    mk('mg-sort-latest', 'الأحدث', () => {
-      const l = document.querySelector('button.TUXSegmentedControl-item[aria-label="Latest"]'); if (l) l.click();
-    });
-    mk('mg-sort-login', '🔑 سجّل دخول', () => { ipcRenderer.invoke('embed:relogin').catch(() => {}); });
-    document.body.appendChild(note);
-  }
-  note.style.display = 'flex';
-  document.getElementById('mg-sort-login').style.display = ttLogged ? 'none' : '';
-  document.getElementById('mg-sort-msg').textContent = ttLogged
-    ? 'تيك توك مرجّعش فيديوهات للترتيب ده دلوقتي.'
-    : 'تيك توك مش بيعرض «' + (label === 'Popular' ? 'الرائج' : 'الأقدم') + '» غير لما تسجّل دخول.';
+  sortShown = true;
+  const latest = { icon: 'clock', label: 'اعرض الأحدث', onClick: () => {
+    const l = document.querySelector('button.TUXSegmentedControl-item[aria-label="Latest"]'); if (l) l.click();
+  } };
+  const login = { icon: 'key', label: 'سجّل دخول', onClick: () => { ipcRenderer.invoke('embed:relogin').catch(() => {}); } };
+  bar.note(ttLogged
+    ? 'تيك توك مارجّعش فيديوهات للترتيب ده دلوقتي.'
+    : 'تيك توك مش بيعرض «' + (label === 'Popular' ? 'الرائج' : 'الأقدم') + '» غير لما تسجّل دخول.',
+  ttLogged ? [latest] : [login, latest]);
 }

@@ -292,7 +292,7 @@
    * long videos only, plays them from the extracted stream, downloads in place. */
   const yt = { token: 0, current: null };
 
-  function ytClose() { $('#yt-results').classList.add('hidden'); $('#yt-grid').textContent = ''; yt.token++; }
+  function ytClose() { dom.page.classList.remove('has-yt'); $('#yt-results').classList.add('hidden'); $('#yt-grid').textContent = ''; yt.token++; }
   function ytDownload(it) { startDownload('https://www.youtube.com/watch?v=' + it.id, { platform: 'youtube', title: it.title, thumbnail: it.thumb }); }
 
   function ytPlay(it) {
@@ -341,6 +341,7 @@
     const status = $('#yt-status');
     const grid = $('#yt-grid');
     $('#yt-results').classList.remove('hidden');
+    dom.page.classList.add('has-yt');
     grid.textContent = '';
     $('#yt-count').textContent = '';
     status.textContent = `بندوّر على «${q}»…`;
