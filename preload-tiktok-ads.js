@@ -255,7 +255,7 @@ const { svgIcon } = require('./preload-icons.js');
       cc.forEach(injectCc);
       // On Creative Center the card links already cover every ad; its preview <video>s would duplicate them.
       if (!cc.length) document.querySelectorAll('video').forEach(inject);
-      sweep(); schedule();
+      sweep(); reposition(); // position first, so the count below sees every visible pill
       refreshMain();
     } catch (e) { console.warn('[ttads] tick', e && e.message); }
   }
