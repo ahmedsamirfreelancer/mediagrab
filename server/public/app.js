@@ -97,7 +97,11 @@
       } catch (e) { console.warn('[ui] active', e); }
     });
     socket.on('download:progress', (d) => {
-      if (!state.queue.has(d.id)) addQueueItem({ id: d.id, title: d.title || 'فيديو', status: 'downloading', progress: d.progress || 0 });
+      // yt-dlp's last buffered lines can land after a cancel or finish; a closed row stays closed.
+      const cur = state.queue.get(d.id);
+      if (cur && (cur.status === 'cancelled' || cur.status === 'completed')) return;
+      if (d.status === 'cancelled') return updateQueueItem(d.id, { status: 'cancelled' });
+      if (!cur) addQueueItem({ id: d.id, title: d.title || 'فيديو', status: 'downloading', progress: d.progress || 0 });
       updateQueueItem(d.id, { progress: d.progress, speed: d.speed, eta: d.eta, title: d.title, status: 'downloading' });
     });
     socket.on('download:complete', (d) => {
