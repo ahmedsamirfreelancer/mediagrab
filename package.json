@@ -1,6 +1,6 @@
 {
   "name": "mediagrab",
-  "version": "1.3.24",
+  "version": "1.3.25",
   "description": "MediaGrab â€” Multi-platform video downloader",
   "main": "main.js",
   "author": "Ahmed",
@@ -129,6 +129,7 @@
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
       "shortcutName": "MediaGrab",
+      "include": "build/installer.nsh",
       "installerIcon": "build/icon.ico",
       "uninstallerIcon": "build/icon.ico",
       "installerHeaderIcon": "build/icon.ico",

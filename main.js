@@ -14,6 +14,24 @@ app.setName('MediaGrab');
 if (process.env.MEDIAGRAB_USERDATA) app.setPath('userData', process.env.MEDIAGRAB_USERDATA); // isolated test runs
 // A fixed id makes Windows keep the taskbar/Start icon tied to this app (and refresh it).
 if (process.platform === 'win32') app.setAppUserModelId(app.isPackaged ? 'com.arqami.mediagrab' : 'com.arqami.mediagrab.dev');
+// Every window tells the shell its own icon + relaunch target, so a pin (or a stale shortcut with the same id,
+// e.g. a dev «Electron.lnk») never shows Electron's atom: pinned = MediaGrab icon, relaunch = the installed app.
+if (process.platform === 'win32') {
+  app.on('browser-window-created', (_e, win) => {
+    try {
+      const fs = require('fs');
+      const installed = path.join(process.env.LOCALAPPDATA || '', 'Programs', 'MediaGrab', 'MediaGrab.exe');
+      const exe = app.isPackaged ? process.execPath : (fs.existsSync(installed) ? installed : '');
+      win.setAppDetails({
+        appId: app.isPackaged ? 'com.arqami.mediagrab' : 'com.arqami.mediagrab.dev',
+        appIconPath: exe || path.join(__dirname, 'server', 'public', 'icon.ico'),
+        appIconIndex: 0,
+        relaunchCommand: exe ? `"${exe}"` : `"${process.execPath}" "${app.getAppPath()}"`,
+        relaunchDisplayName: 'MediaGrab',
+      });
+    } catch (err) { console.error('[win] appDetails', err); }
+  });
+}
 
 let serverProcess = null;
 let mainWin = null;
