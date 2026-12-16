@@ -124,10 +124,10 @@ public class EmbeddedBrowserActivity extends Activity {
         + "function dl(u,t){try{MGNative.download(u,t||document.title);}catch(e){}}"
         + "var b=document.createElement('div');"
         + "b.textContent='\\u2B07 \\u0646\\u0632\\u0651\\u0644 \\u062F\\u0647';"
-        + "b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:20px;z-index:2147483647;background:#0a7d74;color:#fff;padding:13px 22px;border-radius:999px;font:700 15px sans-serif;direction:rtl;box-shadow:0 10px 28px -10px rgba(10,125,116,.7);';"
+        + "b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:20px;z-index:2147483647;background:#087269;color:#fff;padding:13px 22px;border-radius:999px;font:700 15px sans-serif;direction:rtl;box-shadow:0 10px 28px -10px rgba(8,114,105,.7);';"
         + "b.onclick=function(){dl(location.href,document.title);};"
         + "document.body.appendChild(b);"
-        + "function add(){var as=document.querySelectorAll('a[href]');for(var i=0;i<as.length;i++){var a=as[i];if(a.__mg)continue;var h=a.href||'';if(/\\/video\\/|\\/reel\\/|\\/reels\\/|\\/p\\/|\\/pin\\/|watch\\?v=|\\/watch\\//.test(h)){a.__mg=1;var x=document.createElement('button');x.textContent='\\u2B07';x.style.cssText='position:absolute;top:6px;right:6px;z-index:2147483647;background:#0a7d74;color:#fff;border:none;border-radius:50%;width:34px;height:34px;font-size:15px;box-shadow:0 2px 8px rgba(0,0,0,.25);cursor:pointer;';(function(href,lbl){x.onclick=function(e){e.preventDefault();e.stopPropagation();dl(href,lbl);return false;};})(h,a.textContent);try{a.style.position='relative';a.appendChild(x);}catch(e){}}}}"
+        + "function add(){var as=document.querySelectorAll('a[href]');for(var i=0;i<as.length;i++){var a=as[i];if(a.__mg)continue;var h=a.href||'';if(/\\/video\\/|\\/reel\\/|\\/reels\\/|\\/p\\/|\\/pin\\/|watch\\?v=|\\/watch\\//.test(h)){a.__mg=1;var x=document.createElement('button');x.textContent='\\u2B07';x.style.cssText='position:absolute;top:6px;right:6px;z-index:2147483647;background:#087269;color:#fff;border:none;border-radius:50%;width:34px;height:34px;font-size:15px;box-shadow:0 2px 8px rgba(0,0,0,.25);cursor:pointer;';(function(href,lbl){x.onclick=function(e){e.preventDefault();e.stopPropagation();dl(href,lbl);return false;};})(h,a.textContent);try{a.style.position='relative';a.appendChild(x);}catch(e){}}}}"
         + "add();setInterval(add,1500);"
         + "})();";
 }

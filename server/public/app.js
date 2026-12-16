@@ -382,7 +382,13 @@
       j.items.forEach((it) => grid.appendChild(ytCard(it)));
     } catch (e) {
       console.warn('[ui] yt search', e);
-      if (my === yt.token) { grid.textContent = ''; grid.removeAttribute('aria-busy'); status.textContent = 'البحث ماشتغلش. اتأكد من النت وجرّب تاني'; }
+      if (my === yt.token) {
+        grid.textContent = ''; grid.removeAttribute('aria-busy');
+        status.textContent = 'البحث ماشتغلش، اتأكد من النت. ';
+        const again = el('button', 'btn btn-secondary btn-sm', 'جرّب تاني');
+        again.type = 'button'; again.addEventListener('click', () => ytSearch(q));
+        status.appendChild(again);
+      }
     }
   }
 
@@ -769,9 +775,17 @@
     dom.page.classList.toggle('has-items', all.length > 0);
   }
 
-  async function clearFinished() {
-    for (const [id, it] of state.queue) if (!['downloading', 'queued'].includes(it.status)) removeRow(id);
-    try { await apiCall('/downloads', null, 'DELETE'); } catch (e) { console.warn('[ui] clear', e); }
+  // Undo instead of «are you sure?»: the rows go now, the history is wiped only if nobody takes them back.
+  function clearFinished() {
+    const gone = [...state.queue.values()].filter((it) => !['downloading', 'queued'].includes(it.status));
+    if (!gone.length) return;
+    gone.forEach((it) => removeRow(it.id));
+    let undone = false;
+    const wipe = setTimeout(() => { if (!undone) apiCall('/downloads', null, 'DELETE').catch((e) => console.warn('[ui] clear', e)); }, 6500);
+    const one = gone.length === 1;
+    toast(one ? 'شلناه من القايمة، والملف زي ما هو' : `شلنا ${gone.length} من القايمة، والملفات زي ما هي`, 'info', 6000, [{
+      label: one ? 'رجّعه' : 'رجّعهم', onClick: () => { undone = true; clearTimeout(wipe); gone.forEach((it) => { delete it._noThumb; addQueueItem(it); }); },
+    }]);
   }
 
   async function stopAll() {

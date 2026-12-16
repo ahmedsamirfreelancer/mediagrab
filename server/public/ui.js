@@ -206,5 +206,36 @@
     setTimeout(() => { btn.classList.remove('busy'); btn.removeAttribute('aria-busy'); if (span && span.textContent === label) span.textContent = was; }, ms);
   }
 
+  /* Dotted labels: hover shows the title on desktop; a tap (or Enter) opens it on touch and keyboard. */
+  let tipPop = null;
+  function closeTip() { if (tipPop) { tipPop.remove(); tipPop = null; } }
+  function openTip(t) {
+    closeTip();
+    const text = t.getAttribute('title') || t.dataset.tip || '';
+    if (!text) return;
+    t.dataset.tip = text;
+    tipPop = el('div', 'tip-pop', text);
+    tipPop.setAttribute('role', 'tooltip');
+    document.body.appendChild(tipPop);
+    const r = t.getBoundingClientRect(), w = tipPop.offsetWidth;
+    tipPop.style.top = Math.min(innerHeight - tipPop.offsetHeight - 8, r.bottom + 8) + 'px';
+    tipPop.style.left = Math.max(12, Math.min(innerWidth - w - 12, r.right - w)) + 'px';
+  }
+  const touch = matchMedia('(hover: none)');
+  document.addEventListener('click', (e) => {
+    const t = e.target.closest && e.target.closest('.tip');
+    if (t && touch.matches) { e.preventDefault(); return tipPop && tipPop.dataset.for === t.dataset.tip ? closeTip() : (openTip(t), tipPop && (tipPop.dataset.for = t.dataset.tip)); }
+    closeTip();
+  }, true);
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') return closeTip();
+    const t = e.target.closest && e.target.closest('.tip');
+    if (t && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openTip(t); }
+  });
+  document.addEventListener('scroll', closeTip, true);
+  window.addEventListener('resize', closeTip);
+  const tabbable = () => document.querySelectorAll('.tip:not([tabindex])').forEach((t) => t.setAttribute('tabindex', '0'));
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', tabbable); else tabbable();
+
   window.MGUI = { el, icon, iconBtn, toast, ask, seg, segSet, enhanceSelect, busy };
 })();

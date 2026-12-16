@@ -152,7 +152,7 @@ const { svgIcon } = require('./preload-icons.js');
   function styleDl(dl, isDone) {
     dl.replaceChildren(svgIcon(isDone ? 'check' : 'download', 15), document.createTextNode(isDone ? 'اتنزّل' : 'نزّل'));
     dl.style.cssText = 'display:inline-flex;align-items:center;justify-content:center;gap:0;flex:1;height:30px;padding:0 12px;border-radius:999px;font:700 13px \'Segoe UI\',system-ui,Tahoma;cursor:pointer;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.2);border:0;'
-      + (isDone ? 'background:#f0eee9;color:#47444d' : 'background:#0a7d74;color:#fff');
+      + (isDone ? 'background:#f0eee9;color:#47444d' : 'background:#087269;color:#fff');
   }
 
   async function downloadAd(id, href, btn) {

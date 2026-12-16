@@ -3,12 +3,12 @@
    Colour is spent on one thing per screen: the action. Everything else is ink. */
 :root{
   --bg:#f6f5f1; --surface:#ffffff; --surface-2:#f0eee9; --hover:#f3f1ec;
-  --line:#e7e4dd; --line-2:#d6d2c9;
-  --ink:#17161a; --ink-2:#47444d; --mute:#75717b; --faint:#a9a5ad;
-  --acc:#0a7d74; --acc-h:#08675f; --on-acc:#ffffff; --acc-soft:#e2f2ef; --acc-ink:#075e57;
-  --ring:0 0 0 3px rgba(10,125,116,.22);
+  --line:#e7e4dd; --line-2:#d6d2c9; --line-3:#8a8690; /* line-3: outlines of things you type into or pick from (3:1) */
+  --ink:#17161a; --ink-2:#47444d; --mute:#6b6771; --faint:#a9a5ad;
+  --acc:#087269; --acc-h:#065f57; --on-acc:#ffffff; --acc-soft:#e2f2ef; --acc-ink:#075e57;
+  --ring:0 0 0 3px rgba(8,114,105,.22);
   --brand:linear-gradient(135deg,#13978b,#0a6c64); --on-brand:#f6f5f1; /* the app icon; same in both themes */
-  --bad:#bf352e; --bad-soft:#fbeceb; --warn:#9a640b; --warn-soft:#fbf1df;
+  --bad:#bf352e; --bad-soft:#fbeceb; --warn:#8a5a0a; --warn-soft:#fbf1df;
   --scrim:rgba(20,19,24,.42);
   --sh-1:0 1px 2px rgba(23,22,26,.05);
   --sh-2:0 1px 2px rgba(23,22,26,.04),0 6px 20px -6px rgba(23,22,26,.10);
@@ -21,7 +21,7 @@
 }
 :root[data-theme="dark"]{
   --bg:#111215; --surface:#18191d; --surface-2:#202126; --hover:#1f2025;
-  --line:#2a2b31; --line-2:#3a3b42;
+  --line:#2a2b31; --line-2:#3a3b42; --line-3:#6e6b75;
   --ink:#edecf0; --ink-2:#c4c2ca; --mute:#918e98; --faint:#625f68;
   --acc:#35c3b4; --acc-h:#55d3c5; --on-acc:#05211e; --acc-soft:rgba(53,195,180,.13); --acc-ink:#6fdccf;
   --ring:0 0 0 3px rgba(53,195,180,.28);

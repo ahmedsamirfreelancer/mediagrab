@@ -20,3 +20,9 @@ The same files feed:
 
 The in-app mark (`.mark`, `#i-grab`) and the embed bar mark (`grab` in
 `preload-icons.js`) draw the same glyph with the `--brand` token.
+
+## Release notes
+
+`release-notes.md` is picked up by electron-builder for the GitHub release and the
+update metadata. Rewrite it for every version: plain Egyptian Arabic about what the
+user gains, never commit messages.

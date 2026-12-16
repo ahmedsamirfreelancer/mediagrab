@@ -296,7 +296,7 @@ initEmbed({
         id: m[2],
         url: 'https://www.instagram.com/' + m[1] + '/' + m[2] + '/',
         kind: video ? 'video' : 'photo',
-        color: video ? '#0a7d74' : '#17161a',
+        color: video ? '#087269' : '#17161a',
       });
     }
     return out;

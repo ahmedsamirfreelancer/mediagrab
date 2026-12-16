@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 13+ themed icon: the MediaGrab glyph alone (arrow into the cupped tray); the system tints it.
+     Drawn on the 256 grid of build/icon.svg, scaled into the 66dp safe zone of the 108dp canvas. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:pivotX="128"
+        android:pivotY="128"
+        android:scaleX="0.23625"
+        android:scaleY="0.23625"
+        android:translateX="-74"
+        android:translateY="-74">
+        <path android:pathData="M128,58v86" android:strokeColor="#FFFFFFFF" android:strokeWidth="30" android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="#00000000"/>
+        <path android:pathData="M90,108l38,38l38,-38" android:strokeColor="#FFFFFFFF" android:strokeWidth="30" android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="#00000000"/>
+        <path android:pathData="M66,140v18a38,38 0,0 0,38 38h48a38,38 0,0 0,38 -38v-18" android:strokeColor="#FFFFFFFF" android:strokeWidth="30" android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="#00000000"/>
+    </group>
+</vector>

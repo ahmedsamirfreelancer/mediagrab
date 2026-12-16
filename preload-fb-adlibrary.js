@@ -310,7 +310,7 @@ const bar = require('./embed/bar.js');
   function styleDl(dl, done) {
     dl.replaceChildren(svgIcon(done ? 'check' : 'download', 15), document.createTextNode(done ? 'اتنزّل' : 'نزّل'));
     dl.style.cssText = 'display:inline-flex;align-items:center;gap:0;height:30px;padding:0 12px;border-radius:999px;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap;flex:none;border:0;'
-      + (done ? 'background:#f0eee9;color:#47444d;' : 'background:#0a7d74;color:#fff;');
+      + (done ? 'background:#f0eee9;color:#47444d;' : 'background:#087269;color:#fff;');
   }
 
   function markDone(id) {
@@ -343,7 +343,7 @@ const bar = require('./embed/bar.js');
     cb.type = 'checkbox';
     cb.className = 'mg-card-sel';
     cb.setAttribute('data-adid', id);
-    cb.style.cssText = 'width:18px;height:18px;margin:0 0 0 8px;cursor:pointer;accent-color:#0a7d74;display:none;';
+    cb.style.cssText = 'width:18px;height:18px;margin:0 0 0 8px;cursor:pointer;accent-color:#087269;display:none;';
     cb.addEventListener('click', (e) => e.stopPropagation(), true);
     cb.addEventListener('change', updateSelCount);
 
@@ -515,7 +515,7 @@ const bar = require('./embed/bar.js');
       '.mg-card-bar .mg-ic{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border:0;border-radius:6px;background:transparent;color:#65676b;cursor:pointer;padding:0;}' +
       '.mg-card-bar .mg-ic svg{margin:0 !important;vertical-align:0 !important;}' +
       '.mg-card-bar .mg-ic:hover{background:#f0f2f5;color:#1c1e21;}' +
-      '.mg-card-bar .mg-ic.mg-ok{color:#0a7d74;background:#e2f2ef;}' +
+      '.mg-card-bar .mg-ic.mg-ok{color:#087269;background:#e2f2ef;}' +
       '.mg-card-bar .mg-card-dl svg{margin:0 0 0 6px !important;vertical-align:0 !important;}';
     (document.head || document.documentElement).appendChild(s);
   }
