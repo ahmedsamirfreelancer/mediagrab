@@ -357,3 +357,10 @@ button,a,[role=button],.site,.chip{touch-action:manipulation}
 
 /* the night-mode toggle: one label («الوضع الليلي»), the pressed state shows it's on */
 #theme-btn[aria-pressed="true"]{background:var(--acc-soft);color:var(--acc-ink)}
+
+/* rebuild 17/12 (qa-gate): every pressable thing shows the press · focus ring survives the selected look · the big box shows focus · touch chips 44 */
+.seg>button:active,.site:active,.folder-chip:active,.chip:active{transform:scale(.97)}
+.seg>button,.site,.folder-chip,.chip{transition:transform .12s var(--ease),background-color .15s var(--ease),color .15s var(--ease)}
+.seg>button.on:focus-visible,.site.on:focus-visible{box-shadow:var(--sh-1),var(--ring)}
+.box:focus-within{box-shadow:var(--sh-2),var(--ring)}
+@media (pointer:coarse){ .folder-chip{min-height:44px} }

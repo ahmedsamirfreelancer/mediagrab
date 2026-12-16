@@ -901,9 +901,10 @@
   }
 
   // ─── Theme ──────────────────────────────────────────
-  function applyTheme(t) {
+  // no saved choice = follow the system (and keep following it); a tap on the toggle saves the choice
+  function applyTheme(t, save = true) {
     document.documentElement.setAttribute('data-theme', t);
-    try { localStorage.setItem('mg-look2', t); } catch (e) { console.warn('[ui] storage', e); }
+    if (save) { try { localStorage.setItem('mg-look2', t); } catch (e) { console.warn('[ui] storage', e); } }
     const dark = t === 'dark';
     const b = $('#theme-btn');
     b.setAttribute('aria-pressed', String(dark));
@@ -1016,7 +1017,11 @@
     bindLogin('instagram', 'إنستجرام');
     bindLogin('facebook', 'فيسبوك');
 
-    applyTheme(document.documentElement.getAttribute('data-theme') || 'light');
+    applyTheme(document.documentElement.getAttribute('data-theme') || 'light', false);
+    try {
+      const mq = matchMedia('(prefers-color-scheme: dark)');
+      mq.addEventListener('change', (e) => { let saved = null; try { saved = localStorage.getItem('mg-look2'); } catch (err) {} if (!saved) applyTheme(e.matches ? 'dark' : 'light', false); });
+    } catch (e) { console.warn('[ui] theme', e); }
     $('#theme-btn').addEventListener('click', () => applyTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark'));
 
     bindImageSearch();

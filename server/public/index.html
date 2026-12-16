@@ -12,7 +12,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <title>MediaGrab</title>
   <link rel="icon" type="image/png" href="favicon.png?v=3">
-  <script>try{var t=localStorage.getItem("mg-look2")||"light";document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+  <script>try{var t=localStorage.getItem("mg-look2")||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
   <link rel="stylesheet" href="tokens.css">
   <link rel="stylesheet" href="style.css">
 </head>
@@ -84,11 +84,11 @@
       </div>
       <div class="box-meta">
         <div class="sites" id="badges" role="radiogroup" aria-label="الكلمة بتتدوّر فين">
-          <button class="site" data-platform="tiktok" type="button"><svg class="i" aria-hidden="true"><use href="#i-tiktok"/></svg>تيك توك</button>
-          <button class="site" data-platform="youtube" type="button"><svg class="i" aria-hidden="true"><use href="#i-youtube"/></svg>يوتيوب</button>
-          <button class="site" data-platform="instagram" type="button"><svg class="i" aria-hidden="true"><use href="#i-instagram"/></svg>إنستجرام</button>
-          <button class="site" data-platform="facebook" type="button"><svg class="i" aria-hidden="true"><use href="#i-facebook"/></svg>فيسبوك</button>
-          <button class="site" data-platform="pinterest" type="button"><svg class="i" aria-hidden="true"><use href="#i-pinterest"/></svg>بنترست</button>
+          <button class="site" data-platform="tiktok" type="button" role="radio" aria-checked="false"><svg class="i" aria-hidden="true"><use href="#i-tiktok"/></svg>تيك توك</button>
+          <button class="site" data-platform="youtube" type="button" role="radio" aria-checked="false"><svg class="i" aria-hidden="true"><use href="#i-youtube"/></svg>يوتيوب</button>
+          <button class="site" data-platform="instagram" type="button" role="radio" aria-checked="false"><svg class="i" aria-hidden="true"><use href="#i-instagram"/></svg>إنستجرام</button>
+          <button class="site" data-platform="facebook" type="button" role="radio" aria-checked="false"><svg class="i" aria-hidden="true"><use href="#i-facebook"/></svg>فيسبوك</button>
+          <button class="site" data-platform="pinterest" type="button" role="radio" aria-checked="false"><svg class="i" aria-hidden="true"><use href="#i-pinterest"/></svg>بنترست</button>
         </div>
         <div class="folder-wrap">
           <button class="folder-chip" id="folder-chip" type="button" data-tip="بينزّل في… · Ctrl+L" aria-haspopup="true" aria-expanded="false"><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg><span id="folder-chip-name">التنزيلات</span><svg class="i chip-caret" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
