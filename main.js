@@ -64,7 +64,12 @@ function startServer() {
   // path.delimiter, not a hard-coded ';' — macOS separates PATH entries with ':'
   // and a ';' there would collapse both bin dirs into one bogus entry.
   const sep = path.delimiter;
-  env.PATH = `${userBin}${sep}${getBinPath()}${sep}${env.PATH || ''}`;
+  // Windows spells it "Path"; a copied env object is case-sensitive, so writing
+  // env.PATH beside it dropped System32 (taskkill) from the server's PATH.
+  const pathKey = Object.keys(env).find((k) => k.toUpperCase() === 'PATH') || 'PATH';
+  const basePath = env[pathKey] || '';
+  delete env[pathKey];
+  env.PATH = `${userBin}${sep}${getBinPath()}${sep}${basePath}`;
   env.MEDIAGRAB_DATA_DIR = path.join(app.getPath('userData'), 'data');
 
   serverProcess = fork(getServerPath(), [], {
@@ -100,11 +105,12 @@ async function waitForServer(retries = 40) {
 
 function createMainWindow() {
   mainWin = new BrowserWindow({
-    icon: path.join(__dirname, 'server', 'public', 'icon.png'),
+    // .ico on Windows: the taskbar picks its hand-tuned 16/24/32 frames instead of shrinking the 512.
+    icon: path.join(__dirname, 'server', 'public', process.platform === 'win32' ? 'icon.ico' : 'icon.png'),
     width: 1400,
     height: 900,
     title: 'MediaGrab',
-    backgroundColor: '#fafaf8',
+    backgroundColor: '#f6f5f1',
     autoHideMenuBar: true,
     webPreferences: {
       contextIsolation: true,

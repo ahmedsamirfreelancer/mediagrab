@@ -1111,7 +1111,12 @@ const activeListings = new Map(); // sessionId -> { proc, items, onItem }
 function killProcessTree(proc) {
   if (!proc || proc.killed) return;
   if (process.platform === 'win32' && proc.pid) {
-    spawn('taskkill', ['/F', '/T', '/PID', String(proc.pid)], { windowsHide: true });
+    // Absolute path + error handler: a missing taskkill must never take the server down.
+    const tk = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'taskkill.exe');
+    try {
+      const k = spawn(tk, ['/F', '/T', '/PID', String(proc.pid)], { windowsHide: true });
+      k.on('error', () => { try { proc.kill(); } catch {} });
+    } catch { try { proc.kill(); } catch {} }
   } else {
     try { proc.kill('SIGTERM'); } catch {}
   }
