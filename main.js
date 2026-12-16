@@ -995,7 +995,9 @@ ipcMain.handle('app:installUpdate', () => {
     try { openInChrome(RELEASES_PAGE); return true; } catch { return false; }
   }
   if (!autoUpdater) return false;
-  try { setImmediate(() => autoUpdater.quitAndInstall()); return true; } catch { return false; }
+  // Silent + relaunch: «ثبّتها دلوقتي» must not drop the user into the English setup wizard
+  // (assisted NSIS asks «who should this be installed for?»); it closes, updates and reopens by itself.
+  try { setImmediate(() => autoUpdater.quitAndInstall(true, true)); return true; } catch { return false; }
 });
 
 
