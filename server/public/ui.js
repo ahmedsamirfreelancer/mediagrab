@@ -31,7 +31,7 @@
   function iconBtn(name, title, onClick, extra) {
     const b = el('button', 'icon-btn' + (extra ? ' ' + extra : ''));
     b.type = 'button';
-    b.title = title;
+    b.dataset.tip = title;
     b.setAttribute('aria-label', title);
     b.appendChild(icon(name));
     b.addEventListener('click', onClick);
@@ -134,7 +134,7 @@
     wrap.appendChild(sel);
     const btn = el('button', 'mgs-btn');
     btn.type = 'button';
-    if (sel.title) btn.title = sel.title;
+    if (sel.title) btn.dataset.tip = sel.title;
     const val = el('span', 'mgs-val');
     btn.append(val, icon('chevron-down'));
     const pop = el('div', 'mgs-pop');
@@ -206,27 +206,51 @@
     setTimeout(() => { btn.classList.remove('busy'); btn.removeAttribute('aria-busy'); if (span && span.textContent === label) span.textContent = was; }, ms);
   }
 
-  /* Dotted labels: hover shows the title on desktop; a tap (or Enter) opens it on touch and keyboard. */
-  let tipPop = null;
-  function closeTip() { if (tipPop) { tipPop.remove(); tipPop = null; } }
+  /* One styled tooltip for the whole app (no native title box): hover (after a short delay) or keyboard focus on desktop,
+     long-press on touch; dotted .tip labels also open on tap / Enter. Any [title] is moved to data-tip the first time it's reached. */
+  let tipPop = null, tipFor = null, tipTimer = 0, pressTimer = 0;
+  function closeTip() { clearTimeout(tipTimer); if (tipPop) { tipPop.remove(); tipPop = null; tipFor = null; } }
+  function tipText(t) {
+    const tt = t.getAttribute('title');
+    if (tt) { t.dataset.tip = tt; t.removeAttribute('title'); if (!t.getAttribute('aria-label') && !t.textContent.trim()) t.setAttribute('aria-label', tt); }
+    return t.dataset.tip || '';
+  }
   function openTip(t) {
     closeTip();
-    const text = t.getAttribute('title') || t.dataset.tip || '';
-    if (!text) return;
-    t.dataset.tip = text;
+    const text = tipText(t);
+    if (!text || !t.isConnected) return;
     tipPop = el('div', 'tip-pop', text);
     tipPop.setAttribute('role', 'tooltip');
+    tipFor = t;
     document.body.appendChild(tipPop);
-    const r = t.getBoundingClientRect(), w = tipPop.offsetWidth;
-    tipPop.style.top = Math.min(innerHeight - tipPop.offsetHeight - 8, r.bottom + 8) + 'px';
-    tipPop.style.left = Math.max(12, Math.min(innerWidth - w - 12, r.right - w)) + 'px';
+    const r = t.getBoundingClientRect(), w = tipPop.offsetWidth, h = tipPop.offsetHeight;
+    const below = r.bottom + 8 + h <= innerHeight - 8;
+    tipPop.style.top = (below ? r.bottom + 8 : Math.max(8, r.top - h - 8)) + 'px';
+    tipPop.style.left = Math.max(12, Math.min(innerWidth - w - 12, r.left + r.width / 2 - w / 2)) + 'px';
   }
+  const tipHost = (n) => n && n.closest && n.closest('[title],[data-tip]');
   const touch = matchMedia('(hover: none)');
+  document.addEventListener('pointerover', (e) => {
+    if (e.pointerType === 'touch') return;
+    const t = tipHost(e.target);
+    if (t === tipFor) return;
+    closeTip();
+    if (t) { tipText(t); tipTimer = setTimeout(() => openTip(t), 350); }
+  });
+  document.addEventListener('pointerdown', (e) => {
+    clearTimeout(pressTimer);
+    const t = tipHost(e.target);
+    if (t && e.pointerType === 'touch') { tipText(t); pressTimer = setTimeout(() => openTip(t), 500); }
+  }, true);
+  ['pointerup', 'pointercancel', 'pointermove'].forEach((ev) => document.addEventListener(ev, (e) => { if (ev !== 'pointermove' || e.pointerType === 'touch') clearTimeout(pressTimer); }, true));
+  document.addEventListener('focusin', (e) => { const t = tipHost(e.target); if (t && t.matches(':focus-visible')) openTip(t); });
+  document.addEventListener('focusout', closeTip);
   document.addEventListener('click', (e) => {
     const t = e.target.closest && e.target.closest('.tip');
-    if (t && touch.matches) { e.preventDefault(); return tipPop && tipPop.dataset.for === t.dataset.tip ? closeTip() : (openTip(t), tipPop && (tipPop.dataset.for = t.dataset.tip)); }
-    closeTip();
+    if (t && touch.matches) { e.preventDefault(); return tipFor === t ? closeTip() : openTip(t); }
+    if (!(t && tipFor === t)) closeTip();
   }, true);
+  document.addEventListener('contextmenu', (e) => { if (tipFor && e.target.closest && tipHost(e.target) === tipFor) e.preventDefault(); });
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') return closeTip();
     const t = e.target.closest && e.target.closest('.tip');
@@ -234,6 +258,7 @@
   });
   document.addEventListener('scroll', closeTip, true);
   window.addEventListener('resize', closeTip);
+  window.addEventListener('blur', closeTip);
   const tabbable = () => document.querySelectorAll('.tip:not([tabindex])').forEach((t) => t.setAttribute('tabindex', '0'));
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', tabbable); else tabbable();
 

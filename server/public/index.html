@@ -67,8 +67,8 @@
       <button id="adlib-menu-btn" type="button" role="tab" aria-selected="false">الإعلانات</button>
     </nav>
     <div class="top-actions">
-      <button class="icon-btn" id="theme-btn" type="button" title="الوضع الداكن" aria-label="الوضع الداكن"><svg class="i" aria-hidden="true"><use href="#i-moon"/></svg></button>
-      <button class="icon-btn" id="settings-btn" type="button" title="الإعدادات" aria-label="الإعدادات"><svg class="i" aria-hidden="true"><use href="#i-settings"/></svg></button>
+      <button class="icon-btn" id="theme-btn" type="button" data-tip="الوضع الليلي" aria-label="الوضع الليلي" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#i-moon"/></svg></button>
+      <button class="icon-btn" id="settings-btn" type="button" data-tip="الإعدادات" aria-label="الإعدادات"><svg class="i" aria-hidden="true"><use href="#i-settings"/></svg></button>
     </div>
   </header>
 
@@ -79,19 +79,19 @@
       <h1 class="hero-title">إيه اللي <em>هننزّله</em> النهارده؟</h1>
       <div class="box">
         <input type="text" id="main-input" placeholder="الصق لينك… أو اكتب اللي بتدوّر عليه" spellcheck="false" autocomplete="off" aria-label="لينك أو كلمة بحث">
-        <button class="icon-btn desk-only" id="img-search-btn" type="button" title="دوّر بصورة (أو الصق صورة في أي مكان)" aria-label="دوّر بصورة"><svg class="i" aria-hidden="true"><use href="#i-image"/></svg></button>
+        <button class="icon-btn desk-only" id="img-search-btn" type="button" data-tip="دوّر بصورة (أو الصق صورة في أي مكان)" aria-label="دوّر بصورة"><svg class="i" aria-hidden="true"><use href="#i-image"/></svg></button>
         <button class="btn btn-primary btn-go" id="go-btn" type="button"><svg class="i" aria-hidden="true"><use href="#i-download" id="go-icon"/></svg><span id="go-label">نزّل</span></button>
       </div>
       <div class="box-meta">
         <div class="sites" id="badges" role="radiogroup" aria-label="الكلمة بتتدوّر فين">
-          <button class="site" data-platform="tiktok" type="button" title="افتح تيك توك"><svg class="i" aria-hidden="true"><use href="#i-tiktok"/></svg>تيك توك</button>
-          <button class="site" data-platform="youtube" type="button" title="افتح يوتيوب"><svg class="i" aria-hidden="true"><use href="#i-youtube"/></svg>يوتيوب</button>
-          <button class="site" data-platform="instagram" type="button" title="افتح إنستجرام"><svg class="i" aria-hidden="true"><use href="#i-instagram"/></svg>إنستجرام</button>
-          <button class="site" data-platform="facebook" type="button" title="افتح فيسبوك"><svg class="i" aria-hidden="true"><use href="#i-facebook"/></svg>فيسبوك</button>
-          <button class="site" data-platform="pinterest" type="button" title="افتح بنترست"><svg class="i" aria-hidden="true"><use href="#i-pinterest"/></svg>بنترست</button>
+          <button class="site" data-platform="tiktok" type="button"><svg class="i" aria-hidden="true"><use href="#i-tiktok"/></svg>تيك توك</button>
+          <button class="site" data-platform="youtube" type="button"><svg class="i" aria-hidden="true"><use href="#i-youtube"/></svg>يوتيوب</button>
+          <button class="site" data-platform="instagram" type="button"><svg class="i" aria-hidden="true"><use href="#i-instagram"/></svg>إنستجرام</button>
+          <button class="site" data-platform="facebook" type="button"><svg class="i" aria-hidden="true"><use href="#i-facebook"/></svg>فيسبوك</button>
+          <button class="site" data-platform="pinterest" type="button"><svg class="i" aria-hidden="true"><use href="#i-pinterest"/></svg>بنترست</button>
         </div>
         <div class="folder-wrap">
-          <button class="folder-chip" id="folder-chip" type="button" title="بينزّل في… (Ctrl+L)" aria-haspopup="true" aria-expanded="false"><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg><span id="folder-chip-name">التنزيلات</span><svg class="i chip-caret" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
+          <button class="folder-chip" id="folder-chip" type="button" data-tip="بينزّل في… · Ctrl+L" aria-haspopup="true" aria-expanded="false"><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg><span id="folder-chip-name">التنزيلات</span><svg class="i chip-caret" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
           <div class="pop folder-pop hidden" id="folder-pop" role="dialog" aria-label="فولدر التحميل">
             <input type="text" class="pop-field" id="subfolder-input" placeholder="فولدر جديد…" spellcheck="false" autocomplete="off">
             <button class="pop-item suggest hidden" id="folder-suggest" type="button"></button>
@@ -110,8 +110,8 @@
         <div class="p-act">
           <button type="button" class="btn btn-ghost btn-sm" id="product-img">ابحث بالصورة</button>
           <button type="button" class="btn btn-ghost btn-sm" id="product-vid">دوّر على فيديوهات</button>
-          <button type="button" class="icon-btn" id="product-open" title="افتح فولدر المنتج" aria-label="افتح فولدر المنتج"><svg class="i" aria-hidden="true"><use href="#i-folder-open"/></svg></button>
-          <button type="button" class="icon-btn" id="product-close" title="اقفل وضع المنتج" aria-label="اقفل وضع المنتج"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
+          <button type="button" class="icon-btn" id="product-open" data-tip="افتح فولدر المنتج" aria-label="افتح فولدر المنتج"><svg class="i" aria-hidden="true"><use href="#i-folder-open"/></svg></button>
+          <button type="button" class="icon-btn" id="product-close" data-tip="اقفل وضع المنتج" aria-label="اقفل وضع المنتج"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
         </div>
       </div>
     </section>
@@ -134,7 +134,7 @@
         <label class="fld"><span>الدولة</span><select id="ads-country">
           <option value="EG" selected>مصر</option><option value="SA">السعودية</option><option value="AE">الإمارات</option><option value="KW">الكويت</option><option value="QA">قطر</option><option value="MA">المغرب</option><option value="US">أمريكا</option><option value="GB">بريطانيا</option><option value="CA">كندا</option><option value="AU">أستراليا</option><option value="DE">ألمانيا</option><option value="FR">فرنسا</option><option value="ES">إسبانيا</option><option value="ALL">كل الدول</option>
         </select></label>
-        <label class="fld fb-only"><span class="tip" title="الإعلان اللي شغّال من مدة طويلة غالبًا كسبان">شغّال من</span><select id="adlib-duration">
+        <label class="fld fb-only"><span class="tip" data-tip="الإعلان اللي شغّال من مدة طويلة غالبًا كسبان">شغّال من</span><select id="adlib-duration">
           <option value="0" selected>أي مدة</option><option value="7">أسبوع أو أكتر</option><option value="30">شهر أو أكتر</option><option value="60">شهرين أو أكتر</option><option value="90">3 شهور أو أكتر</option>
         </select></label>
         <label class="fld fb-only"><span>النوع</span><select id="adlib-media">

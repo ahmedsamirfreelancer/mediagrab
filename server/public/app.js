@@ -255,7 +255,7 @@
     }[it.kind];
     dom.goLabel.textContent = L[0];
     dom.goIcon.setAttribute('href', '#i-' + L[1]);
-    dom.goBtn.title = L[2];
+    dom.goBtn.dataset.tip = L[2];
   }
 
   function clearBox() { dom.mainInput.value = ''; updateGoButton(); }
@@ -289,6 +289,7 @@
       b.setAttribute('aria-checked', String(on));
     });
     try { localStorage.setItem(PLATFORM_KEY, key); } catch (e) { console.warn('[ui] storage', e); }
+    try { const u = new URL(location.href); if (u.searchParams.get('p') !== key) { u.searchParams.set('p', key); history.replaceState(history.state, '', u.pathname + u.search + u.hash); } } catch (e) { console.warn('[ui] history', e); }
     updateGoButton();
   }
 
@@ -336,7 +337,7 @@
     const card = el('div', 'yt-card');
     const thumb = el('button', 'yt-thumb');
     thumb.type = 'button';
-    thumb.title = 'شغّل';
+    thumb.dataset.tip = 'شغّل';
     const img = el('img'); img.src = it.thumb; img.alt = ''; img.loading = 'lazy';
     const play = el('span', 'yt-play'); play.appendChild(icon('play'));
     thumb.append(img, el('span', 'yt-dur', formatDuration(it.duration)), play);
@@ -412,7 +413,8 @@
     const sub = getCurrentSubfolder();
     dom.folderChipName.textContent = sub ? sub.split('/').pop() : baseName;
     const sep = state.env.sep || '\\';
-    dom.folderChip.title = (sub ? base + sep + sub.split('/').join(sep) : base) + '  (Ctrl+L)';
+    dom.folderChip.removeAttribute('title');
+    dom.folderChip.dataset.tip = 'بينزّل في: \u2068' + (sub ? base + sep + sub.split('/').join(sep) : base) + '\u2069 (Ctrl+L)';
     const out = $('#output-dir-text');
     if (out) out.textContent = base;
     // The popups show the same base path in their own toolbar.
@@ -663,7 +665,7 @@
     row.className = 'row ' + item.status;
     paintThumb(row.querySelector('.thumb'), item);
     const t = row.querySelector('.row-title');
-    if (t.textContent !== item.title) { t.textContent = item.title; t.title = item.title; }
+    if (t.textContent !== item.title) { t.textContent = item.title; t.dataset.tip = item.title; }
     const pct = Math.round(item.progress || 0);
     const st = item.status === 'downloading' ? (pct || item.speed ? `${pct}%` : 'بيبدأ…') : STATUS[item.status] || item.status;
     let x = '';
@@ -673,7 +675,7 @@
     row.querySelector('.st').textContent = st;
     row.querySelector('.x').textContent = x;
     row.querySelector('.dot').classList.toggle('hidden', !x);
-    row.querySelector('.row-meta').title = item.status === 'error' ? String(item.error || '') : '';
+    row.querySelector('.row-meta').dataset.tip = item.status === 'error' ? String(item.error || '') : '';
     row.querySelector('.bar i').style.width = pct + '%';
     const act = row.querySelector('.row-act');
     if (act.dataset.for === item.status + !!item.filePath) return;
@@ -771,7 +773,7 @@
     const done = all.length - active;
     // Says what it counts, so «1» next to three rows never reads as the total.
     dom.queueCount.textContent = active ? arN(active, 'واحد شغّال', 'اتنين شغّالين', 'شغّالين', 'شغّالين') : '';
-    dom.queueCount.title = '';
+    delete dom.queueCount.dataset.tip;
     dom.stopAllBtn.classList.toggle('hidden', active < 2);
     dom.clearBtn.classList.toggle('hidden', done === 0);
     dom.queueEmpty.classList.toggle('hidden', all.length > 0);
@@ -904,9 +906,7 @@
     try { localStorage.setItem('mg-look2', t); } catch (e) { console.warn('[ui] storage', e); }
     const dark = t === 'dark';
     const b = $('#theme-btn');
-    b.title = dark ? 'الوضع الفاتح' : 'الوضع الداكن';
-    b.setAttribute('aria-label', b.title);
-    b.querySelector('use').setAttribute('href', dark ? '#i-sun' : '#i-moon');
+    b.setAttribute('aria-pressed', String(dark));
   }
 
   /* ─── Image search ────────────────────────────────────────────────────────
@@ -1064,7 +1064,7 @@
     bindUpdates();
     window.MGAds.init({ base: currentBase });
     let p = 'tiktok';
-    try { p = localStorage.getItem(PLATFORM_KEY) || 'tiktok'; } catch (e) { console.warn('[ui] storage', e); }
+    try { p = new URLSearchParams(location.search).get('p') || localStorage.getItem(PLATFORM_KEY) || 'tiktok'; } catch (e) { console.warn('[ui] storage', e); }
     selectPlatform(PLATFORMS[p] ? p : 'tiktok');
     updateFolderUI();
     updateQueueCount();

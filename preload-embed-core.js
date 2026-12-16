@@ -80,7 +80,7 @@ module.exports = function initEmbed(rules) {
   function paint(btn) {
     const done = btn.dataset.done === '1';
     setLabel(btn, done ? '✓ اتنزّل' : BTN_LABEL);
-    btn.title = done ? 'نزل قبل كده. دوس تاني لو عايزه تاني' : 'نزّل ده';
+    btn.dataset.mgtip = done ? 'نزل قبل كده. دوس تاني لو عايزه تاني' : 'نزّل ده';
   }
 
   function allButtons() { return $$('.' + BTN_CLASS + '[data-vid]'); }
@@ -251,7 +251,8 @@ module.exports = function initEmbed(rules) {
     const b = document.createElement('button');
     b.type = 'button';
     setLabel(b, label);
-    b.title = title;
+    b.dataset.mgtip = title;
+    if (!b.getAttribute('aria-label')) b.setAttribute('aria-label', title);
     b.addEventListener('click', onClick);
     return b;
   }

@@ -57,6 +57,8 @@ const CSS = [
   '.mgbar .mgb-note span{flex:1;min-width:0;}',
   '.mgbar .mgb-bar{position:absolute;left:0;right:0;bottom:-1px;height:2px;display:none;}',
   '.mgbar .mgb-bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .4s;}',
+  '.mgb-tip{position:fixed;z-index:2147483647;max-width:min(280px,calc(100vw - 24px));padding:8px 12px;border-radius:10px;background:#ffffff;color:#17161a;border:1px solid #d6d2c9;box-shadow:0 2px 6px rgba(0,0,0,.06),0 22px 48px -12px rgba(0,0,0,.28);direction:rtl;text-align:right;unicode-bidi:plaintext;overflow-wrap:anywhere;pointer-events:none;font:500 13px/1.6 \'Segoe UI\',\'IBM Plex Sans Arabic\',system-ui,Tahoma,sans-serif;letter-spacing:normal;}',
+  '.mgb-tip.mg-dark{background:#18191d;color:#edecf0;border-color:#3a3b42;}',
   '@media (max-width:860px){.mgbar .mgb-chip b{max-width:110px}.mgbar .mgb-txt .mgb-l{display:none}.mgbar .mgb-txt{padding:0 8px}}',
   '@media (max-width:620px){.mgbar .mgb-row{padding:0 6px;gap:4px}.mgbar .mgb-chip b{max-width:64px}.mgbar .mgb-main{padding:0 12px}.mgbar .mgb-mark{display:none}}',
   /* the pill on every post */
@@ -77,6 +79,39 @@ function injectStyle(extra) {
   s.id = 'mg-bar-style';
   s.textContent = CSS + (extra || '');
   (document.head || document.documentElement).appendChild(s);
+  initTips();
+}
+
+/* One styled tooltip for every MediaGrab control inside a site window ([data-mgtip]); no native title box.
+   Hover (short delay) or keyboard focus; long-press on touch. */
+let tipEl = null, tipFor = null, tipTimer = 0;
+function hideTip() { clearTimeout(tipTimer); if (tipEl) { tipEl.remove(); tipEl = null; tipFor = null; } }
+function showTip(t) {
+  hideTip();
+  const text = t.dataset.mgtip;
+  if (!text || !t.isConnected) return;
+  tipEl = node('div', 'mgb-tip' + (el && el.classList.contains('mg-dark') ? ' mg-dark' : ''), text);
+  tipEl.setAttribute('role', 'tooltip');
+  tipFor = t;
+  document.documentElement.appendChild(tipEl);
+  const r = t.getBoundingClientRect(), w = tipEl.offsetWidth, h = tipEl.offsetHeight;
+  tipEl.style.top = (r.bottom + 8 + h <= innerHeight - 8 ? r.bottom + 8 : Math.max(8, r.top - h - 8)) + 'px';
+  tipEl.style.left = Math.max(12, Math.min(innerWidth - w - 12, r.left + r.width / 2 - w / 2)) + 'px';
+}
+let tipsOn = false;
+function initTips() {
+  if (tipsOn) return;
+  tipsOn = true;
+  const host = (n) => n && n.closest && n.closest('[data-mgtip]');
+  document.addEventListener('pointerover', (e) => {
+    const t = host(e.target);
+    if (t === tipFor) return;
+    hideTip();
+    if (t) tipTimer = setTimeout(() => showTip(t), e.pointerType === 'touch' ? 500 : 350);
+  }, true);
+  document.addEventListener('focusin', (e) => { const t = host(e.target); if (t && t.matches(':focus-visible')) showTip(t); }, true);
+  ['pointerdown', 'focusout', 'scroll', 'keydown'].forEach((ev) => document.addEventListener(ev, hideTip, true));
+  window.addEventListener('blur', hideTip);
 }
 
 function node(tag, cls, text) {
@@ -89,7 +124,7 @@ function node(tag, cls, text) {
 function ib(icon, title, onClick) {
   const b = node('button', 'mgb-ib');
   b.type = 'button';
-  b.title = title;
+  b.dataset.mgtip = title;
   b.setAttribute('aria-label', title);
   b.appendChild(svgIcon(icon, 18));
   b.addEventListener('click', onClick);
@@ -100,7 +135,7 @@ function ib(icon, title, onClick) {
 function txt(icon, label, title, onClick) {
   const b = node('button', 'mgb-txt');
   b.type = 'button';
-  b.title = title || label;
+  b.dataset.mgtip = title || label;
   b.appendChild(svgIcon(icon, 16));
   b.appendChild(node('span', 'mgb-l', label));
   b.addEventListener('click', onClick);
@@ -151,7 +186,7 @@ function build(o) {
 
   const right = node('div', 'mgb-grp');
   const mark = node('span', 'mgb-mark');
-  mark.title = 'MediaGrab';
+  mark.setAttribute('aria-label', 'MediaGrab');
   const mi = svgIcon('grab', 16);
   mi.setAttribute('stroke-width', '2.4');
   mark.appendChild(mi);
@@ -247,7 +282,7 @@ function setPath(full) {
   if (p) p.textContent = full || '';
   const chip = document.getElementById('mg-chip');
   if (!chip) return;
-  chip.title = (full || '') + ' (غيّر الفولدر)';
+  chip.dataset.mgtip = 'بينزّل في: \u2068' + (full || '') + '\u2069 · دوس تغيّره';
   chip.querySelector('b').textContent = String(full || '').split(/[\\/]/).filter(Boolean).pop() || 'التنزيلات';
 }
 
@@ -256,7 +291,7 @@ function setMain(label, enabled, title) {
   if (!b) return;
   if (b.dataset.mgLabel !== label) setLabel(b, label);
   b.disabled = !enabled;
-  b.title = title || '';
+  if (title) b.dataset.mgtip = title; else delete b.dataset.mgtip;
 }
 
 function progress(done, total) {
@@ -271,7 +306,7 @@ function progress(done, total) {
   if (!on) return;
   const d = Math.min(done, total);
   cnt.textContent = d + ' / ' + total;
-  cnt.title = d === total ? 'نزلوا كلهم' : 'بينزّل';
+  cnt.dataset.mgtip = d === total ? 'نزلوا كلهم' : 'بينزّل';
   bar.firstChild.style.width = Math.round((100 * d) / total) + '%';
 }
 

@@ -353,7 +353,7 @@ const bar = require('./embed/bar.js');
     dl.className = 'mg-card-dl';
     dl.setAttribute('data-adid', id);
     styleDl(dl, downloadedSet.has(String(id)));
-    dl.title = 'نزّل الإعلان نفسه (صورة أو فيديو)';
+    dl.dataset.mgtip = 'نزّل الإعلان نفسه (صورة أو فيديو)';
     dl.addEventListener('click', (e) => {
       e.preventDefault(); e.stopPropagation();
       const n = sendDownload([data()]);
@@ -364,7 +364,7 @@ const bar = require('./embed/bar.js');
     const iconBtn = (icon, title, onClick) => {
       const b = document.createElement('button');
       b.className = 'mg-ic';
-      b.title = title;
+      b.dataset.mgtip = title;
       b.setAttribute('aria-label', title);
       b.appendChild(svgIcon(icon, 17));
       b.addEventListener('click', (e) => {
