@@ -1,484 +1,283 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl" data-polish>
+<html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>MediaGrab</title>
   <link rel="icon" type="image/png" href="favicon.png?v=3">
   <script>try{var t=localStorage.getItem("mg-look2")||"light";document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
-  <link rel="stylesheet" href="brand-tokens.css">
-  <link rel="stylesheet" href="polish.css">
+  <link rel="stylesheet" href="tokens.css">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <!-- One icon set for the whole app: 24px grid, 2px stroke, round caps/joins. -->
+  <!-- One icon set: 24px grid, 1.9px stroke, round caps and joins. -->
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
     <defs>
+      <symbol id="i-grab" viewBox="0 0 24 24"><path d="M12 4v10"/><path d="m7.5 9.5 4.5 4.5 4.5-4.5"/><path d="M5 19.5h14"/></symbol>
       <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
       <symbol id="i-folder-open" viewBox="0 0 24 24"><path d="M3 18V6a2 2 0 0 1 2-2h4l2 2.5h7a2 2 0 0 1 2 2V10"/><path d="M3.5 18.5 6 11h15.2a1 1 0 0 1 .96 1.28l-1.8 5.6A2 2 0 0 1 18.5 19H5a1.5 1.5 0 0 1-1.5-.5z"/></symbol>
+      <symbol id="i-folder-plus" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 10.5v5"/><path d="M9.5 13h5"/></symbol>
+      <symbol id="i-hash" viewBox="0 0 24 24"><path d="M5 9h14"/><path d="M5 15h14"/><path d="M10 4 8 20"/><path d="m16 4-2 16"/></symbol>
       <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
-      <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></symbol>
       <symbol id="i-external" viewBox="0 0 24 24"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></symbol>
-      <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></symbol>
-      <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></symbol>
-      <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.9 4.9 1.4 1.4"/><path d="m17.7 17.7 1.4 1.4"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m4.9 19.1 1.4-1.4"/><path d="m17.7 6.3 1.4-1.4"/></symbol>
-      <symbol id="i-chart" viewBox="0 0 24 24"><path d="M18 20V10"/><path d="M12 20V4"/><path d="M6 20v-6"/></symbol>
-      <symbol id="i-megaphone" viewBox="0 0 24 24"><path d="M3 11v3a1 1 0 0 0 1 1h2l4 4V6L6 10H4a1 1 0 0 0-1 1z"/><path d="M15 8.5a5 5 0 0 1 0 7"/><path d="M18 6a9 9 0 0 1 0 12"/></symbol>
-      <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M3 6h.01"/><path d="M3 12h.01"/><path d="M3 18h.01"/></symbol>
-      <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></symbol>
-      <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18 14 14 0 0 1 0-18z"/></symbol>
-      <symbol id="i-notes" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6"/><path d="M9 17h6"/></symbol>
+      <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h10"/><path d="M18 7h2"/><circle cx="16" cy="7" r="2"/><path d="M4 17h2"/><path d="M10 17h10"/><circle cx="8" cy="17" r="2"/></symbol>
+      <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></symbol>
+      <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2"/><path d="M12 19.5v2"/><path d="m5.3 5.3 1.4 1.4"/><path d="m17.3 17.3 1.4 1.4"/><path d="M2.5 12h2"/><path d="M19.5 12h2"/><path d="m5.3 18.7 1.4-1.4"/><path d="m17.3 6.7 1.4-1.4"/></symbol>
+      <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="9.5" r="1.6"/><path d="m21 15.5-4.5-4.5L7 20"/></symbol>
       <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
       <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
-      <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14"/><path d="M5 12h14"/></symbol>
-      <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></symbol>
-      <symbol id="i-clipboard" viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></symbol>
-      <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
-      <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></symbol>
+      <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11"/><path d="m7.5 10.5 4.5 4.5 4.5-4.5"/><path d="M5 20h14"/></symbol>
+      <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></symbol>
+      <symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="M19 12H5"/><path d="m11 6-6 6 6 6"/></symbol>
+      <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></symbol>
+      <symbol id="i-retry" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></symbol>
+      <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></symbol>
+      <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M18 7l-.8 12a2 2 0 0 1-2 1.9H8.8a2 2 0 0 1-2-1.9L6 7"/><path d="M9 7V4.5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1V7"/></symbol>
       <symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol>
       <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4"/><path d="M12 8h.01"/></symbol>
+      <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></symbol>
+      <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+      <!-- the five sites, drawn in our own line style -->
+      <symbol id="i-tiktok" viewBox="0 0 24 24"><path d="M14 3v11.5a3.5 3.5 0 1 1-3.5-3.5"/><path d="M14 3c.4 2.6 2.4 4.6 5 4.8"/></symbol>
+      <symbol id="i-youtube" viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="4"/><path d="m10 9.2 5 2.8-5 2.8z"/></symbol>
+      <symbol id="i-instagram" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17 7h.01"/></symbol>
+      <symbol id="i-facebook" viewBox="0 0 24 24"><path d="M15.5 4H13a3.5 3.5 0 0 0-3.5 3.5V21"/><path d="M6.5 11h8"/></symbol>
+      <symbol id="i-pinterest" viewBox="0 0 24 24"><path d="M9 20.5 11 13"/><path d="M8 13.5a4.6 4.6 0 0 1-.5-2.2A5 5 0 0 1 12.5 6c3 0 4.8 2 4.8 4.6 0 3-1.7 5.2-4 5.2-1.6 0-2.3-1.1-2.1-2.3"/></symbol>
+      <symbol id="i-megaphone" viewBox="0 0 24 24"><path d="M3 10.5v3a1 1 0 0 0 1 1h2l5 4.5V5L6 9.5H4a1 1 0 0 0-1 1z"/><path d="M15 9a4 4 0 0 1 0 6"/><path d="M18 6.5a8 8 0 0 1 0 11"/></symbol>
     </defs>
   </svg>
 
-  <!-- App update banner (Electron) — appears at the top when a new version is ready -->
-  <div id="appupdate-banner" class="update-banner" style="display:none">
-    <span id="appupdate-banner-text">في تحديث جديد جاهز للبرنامج</span>
-    <button class="btn btn-primary btn-sm" id="appupdate-banner-btn">أعد التشغيل وثبّت دلوقتي</button>
-    <button class="btn btn-ghost btn-sm" id="appupdate-banner-later">بعدين</button>
+  <div id="appupdate-banner" class="update-bar hidden" role="status">
+    <span id="appupdate-banner-text">نسخة جديدة من MediaGrab جاهزة</span>
+    <button class="btn btn-secondary btn-sm" id="appupdate-banner-btn" type="button">ثبّتها دلوقتي</button>
+    <button class="btn btn-ghost btn-sm" id="appupdate-banner-later" type="button">بعدين</button>
   </div>
 
-  <div id="toast-container"></div>
+  <header class="top" id="top">
+    <div class="brand"><span class="mark"><svg class="i" aria-hidden="true"><use href="#i-grab"/></svg></span><b>MediaGrab</b></div>
+    <nav class="seg" role="tablist" aria-label="الشاشات">
+      <button class="on" id="home-btn" type="button" role="tab" aria-selected="true">التحميل</button>
+      <button id="adlib-menu-btn" type="button" role="tab" aria-selected="false">الإعلانات</button>
+    </nav>
+    <div class="top-actions">
+      <button class="icon-btn" id="theme-btn" type="button" title="الوضع الداكن" aria-label="الوضع الداكن"><svg class="i" aria-hidden="true"><use href="#i-moon"/></svg></button>
+      <button class="icon-btn" id="settings-btn" type="button" title="الإعدادات" aria-label="الإعدادات"><svg class="i" aria-hidden="true"><use href="#i-settings"/></svg></button>
+    </div>
+  </header>
 
-  <!-- Settings Modal -->
+  <main class="page" id="page">
+    <!-- The one box. A video link downloads; anything else opens the real site
+         in its own window with download buttons on it. -->
+    <section class="hero" id="launcher">
+      <h1 class="hero-title">إيه اللي <em>هننزّله</em> النهارده؟</h1>
+      <div class="box">
+        <input type="text" id="main-input" placeholder="الصق لينك… أو اكتب اللي بتدوّر عليه" spellcheck="false" autocomplete="off" aria-label="لينك أو كلمة بحث">
+        <button class="icon-btn desk-only" id="img-search-btn" type="button" title="دوّر بصورة (أو الصق صورة في أي مكان)" aria-label="دوّر بصورة"><svg class="i" aria-hidden="true"><use href="#i-image"/></svg></button>
+        <button class="btn btn-primary btn-go" id="go-btn" type="button"><svg class="i" aria-hidden="true"><use href="#i-download" id="go-icon"/></svg><span id="go-label">نزّل</span></button>
+      </div>
+      <div class="box-meta">
+        <div class="sites" id="badges" role="radiogroup" aria-label="الكلمة بتتدوّر فين">
+          <button class="site" data-platform="tiktok" type="button" title="افتح تيك توك"><svg class="i" aria-hidden="true"><use href="#i-tiktok"/></svg>تيك توك</button>
+          <button class="site" data-platform="youtube" type="button" title="افتح يوتيوب"><svg class="i" aria-hidden="true"><use href="#i-youtube"/></svg>يوتيوب</button>
+          <button class="site" data-platform="instagram" type="button" title="افتح إنستجرام"><svg class="i" aria-hidden="true"><use href="#i-instagram"/></svg>إنستجرام</button>
+          <button class="site" data-platform="facebook" type="button" title="افتح فيسبوك"><svg class="i" aria-hidden="true"><use href="#i-facebook"/></svg>فيسبوك</button>
+          <button class="site" data-platform="pinterest" type="button" title="افتح بنترست"><svg class="i" aria-hidden="true"><use href="#i-pinterest"/></svg>بنترست</button>
+        </div>
+        <div class="folder-wrap">
+          <button class="folder-chip" id="folder-chip" type="button" title="بينزّل في… (Ctrl+L)" aria-haspopup="true" aria-expanded="false"><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg><span id="folder-chip-name">التنزيلات</span><svg class="i chip-caret" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
+          <div class="pop folder-pop hidden" id="folder-pop" role="dialog" aria-label="فولدر التحميل">
+            <input type="text" class="pop-field" id="subfolder-input" placeholder="فولدر جديد…" spellcheck="false" autocomplete="off">
+            <button class="pop-item suggest hidden" id="folder-suggest" type="button"></button>
+            <div class="pop-cap">آخر الفولدرات</div>
+            <div class="pop-list" id="folder-list"></div>
+            <div class="pop-sep"></div>
+            <button class="pop-item" id="folder-numbered" type="button"><svg class="i" aria-hidden="true"><use href="#i-hash"/></svg><span>فولدر جديد برقم</span></button>
+            <button class="pop-item" id="folder-open" type="button"><svg class="i" aria-hidden="true"><use href="#i-external"/></svg><span>افتح الفولدر</span></button>
+            <button class="pop-item desk-only" id="folder-pick" type="button"><svg class="i" aria-hidden="true"><use href="#i-folder-open"/></svg><span>غيّر المكان الأساسي…</span></button>
+          </div>
+        </div>
+      </div>
+      <div class="product hidden" id="product-banner">
+        <img alt="" class="hidden">
+        <div class="p-txt"><small>وضع المنتج</small><b class="pb-name"></b></div>
+        <div class="p-act">
+          <button type="button" class="btn btn-ghost btn-sm" id="product-img">ابحث بالصورة</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="product-vid">دوّر على فيديوهات</button>
+          <button type="button" class="icon-btn" id="product-open" title="افتح فولدر المنتج" aria-label="افتح فولدر المنتج"><svg class="i" aria-hidden="true"><use href="#i-folder-open"/></svg></button>
+          <button type="button" class="icon-btn" id="product-close" title="اقفل وضع المنتج" aria-label="اقفل وضع المنتج"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Ad libraries: one screen, two sources. -->
+    <section class="ads hidden" id="adlib-section" data-src="fb">
+      <div class="ads-head">
+        <h1>مكتبة الإعلانات</h1>
+        <div class="seg" id="ads-seg" role="tablist" aria-label="المصدر">
+          <button class="on" data-src="fb" type="button"><svg class="i" aria-hidden="true"><use href="#i-facebook"/></svg>فيسبوك</button>
+          <button data-src="tt" type="button" class="desk-only"><svg class="i" aria-hidden="true"><use href="#i-tiktok"/></svg>تيك توك</button>
+        </div>
+      </div>
+      <div class="box">
+        <input type="text" id="ads-query" spellcheck="false" autocomplete="off" aria-label="كلمة البحث">
+        <button class="btn btn-primary btn-go" id="ads-open-btn" type="button"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><span>افتح</span></button>
+      </div>
+      <div class="chips" id="ads-chips" aria-label="كلمات جاهزة"></div>
+      <div class="filters">
+        <label class="fld"><span>الدولة</span><select id="ads-country">
+          <option value="EG" selected>مصر</option><option value="SA">السعودية</option><option value="AE">الإمارات</option><option value="KW">الكويت</option><option value="QA">قطر</option><option value="MA">المغرب</option><option value="US">أمريكا</option><option value="GB">بريطانيا</option><option value="CA">كندا</option><option value="AU">أستراليا</option><option value="DE">ألمانيا</option><option value="FR">فرنسا</option><option value="ES">إسبانيا</option><option value="ALL">كل الدول</option>
+        </select></label>
+        <label class="fld fb-only"><span>شغّال من</span><select id="adlib-duration" title="الإعلان اللي شغّال من مدة طويلة غالبًا كسبان">
+          <option value="0" selected>أي مدة</option><option value="7">أسبوع أو أكتر</option><option value="30">شهر أو أكتر</option><option value="60">شهرين أو أكتر</option><option value="90">3 شهور أو أكتر</option>
+        </select></label>
+        <label class="fld fb-only"><span>النوع</span><select id="adlib-media">
+          <option value="all" selected>صور وفيديو</option><option value="video">فيديو</option><option value="image">صور</option><option value="meme">صور عليها كلام</option>
+        </select></label>
+        <label class="fld fb-only"><span>الحالة</span><select id="adlib-status">
+          <option value="active" selected>شغّال دلوقتي</option><option value="inactive">واقف</option><option value="all">الاتنين</option>
+        </select></label>
+        <label class="fld fb-only"><span>اللغة</span><select id="adlib-lang">
+          <option value="ar" selected>عربي</option><option value="en">إنجليزي</option><option value="fr">فرنساوي</option><option value="de">ألماني</option><option value="es">إسباني</option><option value="">أي لغة</option>
+        </select></label>
+        <label class="fld fb-only"><span>بيظهر على</span><select id="adlib-platform">
+          <option value="" selected>كل منصات ميتا</option><option value="facebook">فيسبوك</option><option value="instagram">إنستجرام</option><option value="messenger">ماسنجر</option>
+        </select></label>
+        <label class="fld tt-only"><span>الفترة</span><select id="ttads-period">
+          <option value="7">آخر 7 أيام</option><option value="30" selected>آخر 30 يوم</option><option value="180">آخر 180 يوم</option>
+        </select></label>
+        <label class="fld tt-only"><span>الترتيب</span><select id="ttads-sort">
+          <option value="For You" selected>مقترح</option><option value="Reach">الأكتر وصولًا</option><option value="CTR">الأعلى نقرًا</option>
+        </select></label>
+        <label class="fld tt-only"><span>الهدف</span><select id="ttads-objective">
+          <option value="" selected>أي هدف</option><option value="Conversions">تحويلات</option><option value="Product sales">مبيعات منتج</option><option value="Traffic">زيارات</option><option value="Lead Generation">عملاء محتملين</option><option value="Video Views">مشاهدات</option><option value="Reach">وصول</option><option value="App Installs">تثبيت تطبيق</option>
+        </select></label>
+        <label class="fld tt-only"><span>اللايكات</span><select id="ttads-like">
+          <option value="" selected>أي عدد</option><option value="Top 1~20%">أعلى 20%</option><option value="Top 21~40%">من 21% لـ 40%</option><option value="Top 41~60%">من 41% لـ 60%</option>
+        </select></label>
+        <label class="fld tt-only"><span>اللغة</span><select id="ttads-lang">
+          <option value="" selected>أي لغة</option><option value="Arabic">عربي</option><option value="English">إنجليزي</option>
+        </select></label>
+      </div>
+    </section>
+
+    <div class="loading hidden" id="loading"><div class="spinner"></div><span>ثانية واحدة…</span></div>
+
+    <!-- YouTube keyword results: long videos only (the one in-app exception) -->
+    <section class="hidden" id="yt-results">
+      <div class="yt-head">
+        <h2>من يوتيوب <span class="count" id="yt-count"></span></h2>
+        <button class="btn btn-ghost btn-sm" id="yt-close" type="button">اقفل النتايج</button>
+      </div>
+      <div class="yt-status" id="yt-status"></div>
+      <div class="yt-grid" id="yt-grid"></div>
+    </section>
+
+    <section id="queue-section">
+      <div class="list-head">
+        <h2>التحميلات <span class="count" id="queue-count"></span></h2>
+        <div class="list-actions">
+          <button class="btn btn-ghost btn-sm hidden" id="stop-all-btn" type="button"><svg class="i" aria-hidden="true"><use href="#i-stop"/></svg>وقّف الكل</button>
+          <button class="btn btn-ghost btn-sm hidden" id="clear-completed-btn" type="button">شيل اللي خلص</button>
+        </div>
+      </div>
+      <div class="list" id="queue-list">
+        <div class="empty" id="queue-empty">
+          <div class="empty-art"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg></div>
+          <b>لسه مفيش تحميلات</b>
+          <p>الصق لينك فيديو فوق بـ <kbd>Ctrl+V</kbd> وهينزل على طول. أو اكتب كلمة واختار الموقع، وهيفتحلك بزرار تحميل على كل بوست.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast-container" aria-live="polite"></div>
+
+  <!-- Settings: applies as you change it, no save step -->
   <div id="settings-modal" class="modal-overlay hidden">
-    <div class="modal">
+    <div class="modal" role="dialog" aria-labelledby="settings-title">
       <div class="modal-header">
-        <h2>الإعدادات</h2>
-        <button class="modal-close" id="settings-close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
+        <h2 id="settings-title">الإعدادات</h2>
+        <button class="icon-btn" id="settings-close" type="button" aria-label="اقفل"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
       </div>
       <div class="modal-body">
-        <div class="setting-group">
-          <label for="video-quality">جودة الفيديو</label>
-          <select id="video-quality">
-            <option value="best">أعلى جودة</option>
-            <option value="720">متوسطة</option>
-            <option value="480">صغيرة الحجم</option>
-          </select>
-        </div>
-        <div class="setting-group">
-          <label for="output-dir">فولدر التحميل الافتراضي</label>
-          <div class="input-row">
-            <input type="text" id="output-dir" readonly spellcheck="false">
-            <button class="btn btn-secondary btn-sm" id="output-dir-pick" type="button">اختار</button>
+        <div class="field">
+          <span class="cap">الجودة</span>
+          <div class="seg full" id="quality-seg">
+            <button type="button" data-q="best">الأعلى</button>
+            <button type="button" data-q="720">متوسطة</button>
+            <button type="button" data-q="480">حجم صغير</button>
           </div>
         </div>
-        <div class="setting-group login-group">
-          <label>حسابات المواقع</label>
-          <div class="login-row">
-            <div class="login-name"><span>إنستجرام</span><strong id="ig-login-status">مش مسجّل</strong></div>
-            <div class="login-btns">
-              <button class="btn btn-secondary btn-sm" id="ig-login-btn" type="button">سجّل دخول</button>
-              <button class="btn btn-ghost btn-sm" id="ig-logout-btn" type="button" style="display:none">خروج</button>
-            </div>
-          </div>
-          <div class="login-row">
-            <div class="login-name"><span>فيسبوك</span><strong id="fb-login-status">مش مسجّل</strong></div>
-            <div class="login-btns">
-              <button class="btn btn-secondary btn-sm" id="fb-login-btn" type="button">سجّل دخول</button>
-              <button class="btn btn-ghost btn-sm" id="fb-logout-btn" type="button" style="display:none">خروج</button>
-            </div>
+        <div class="field">
+          <span class="cap">الفولدر الأساسي</span>
+          <div class="path-row"><bdi id="output-dir-text" dir="ltr"></bdi><button class="btn btn-secondary btn-sm desk-only" id="output-dir-pick" type="button">غيّر</button></div>
+        </div>
+        <div class="field desk-only">
+          <span class="cap">الحسابات</span>
+          <div class="accts">
+            <div class="acct"><svg class="i" aria-hidden="true"><use href="#i-instagram"/></svg><span class="acct-name">إنستجرام<span class="acct-state" id="ig-login-status">مش متسجّل</span></span>
+              <button class="btn btn-ghost btn-sm hidden" id="ig-logout-btn" type="button">اخرج</button><button class="btn btn-secondary btn-sm" id="ig-login-btn" type="button">سجّل دخول</button></div>
+            <div class="acct"><svg class="i" aria-hidden="true"><use href="#i-facebook"/></svg><span class="acct-name">فيسبوك<span class="acct-state" id="fb-login-status">مش متسجّل</span></span>
+              <button class="btn btn-ghost btn-sm hidden" id="fb-logout-btn" type="button">اخرج</button><button class="btn btn-secondary btn-sm" id="fb-login-btn" type="button">سجّل دخول</button></div>
           </div>
         </div>
-        <!-- Updates run by themselves; these two blocks only carry their state. -->
-        <div hidden>
-<div class="setting-group" id="ytdlp-section" style="display:none;">
-          <label style="font-weight:700; font-size:14px; margin-bottom:10px;">yt-dlp</label>
-          <div style="background:rgba(34,197,94,0.08); border:1px solid rgba(34,197,94,0.2); border-radius:8px; padding:14px;">
-            <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
-              <span>النسخة الحالية:</span>
-              <code id="ytdlp-current" style="font-family:monospace;">—</code>
-            </div>
-            <div style="display:flex; justify-content:space-between;">
-              <span>أحدث نسخة:</span>
-              <code id="ytdlp-latest" style="font-family:monospace;">—</code>
-            </div>
-          </div>
-          <div style="display:flex; gap:8px; margin-top:10px;">
-            <button class="btn btn-secondary" id="ytdlp-check-btn">فحص</button>
-            <button class="btn btn-primary" id="ytdlp-update-btn" style="display:none;">تحديث yt-dlp</button>
-          </div>
-        </div>
-
-        <div class="setting-group" id="appupdate-section" style="display:none;">
-          <label style="font-weight:700; font-size:14px; margin-bottom:10px;">تحديث البرنامج</label>
-          <div style="background:rgba(139,92,246,0.08); border:1px solid rgba(139,92,246,0.25); border-radius:8px; padding:14px;">
-            <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
-              <span>النسخة الحالية:</span>
-              <code id="appupdate-current" style="font-family:monospace;">—</code>
-            </div>
-            <div style="display:flex; justify-content:space-between;">
-              <span>الحالة:</span>
-              <strong id="appupdate-status" style="font-size:13px;">—</strong>
-            </div>
-          </div>
-          <div style="display:flex; gap:8px; margin-top:10px;">
-            <button class="btn btn-secondary" id="appupdate-check-btn">فحص التحديثات</button>
-            <button class="btn btn-primary" id="appupdate-install-btn" style="display:none;">أعد التشغيل وثبّت التحديث</button>
-          </div>
-        </div>
-                </div>
       </div>
-      <div class="modal-footer">
-        <button class="btn btn-ghost btn-sm" id="settings-reset" type="button">رجّع الافتراضي</button>
-        <button class="btn btn-primary" id="settings-save">حفظ</button>
+      <div class="modal-foot">
+        <span class="ver"><bdi id="appupdate-current">MediaGrab</bdi><span id="appupdate-status"></span></span>
+        <span><button class="link desk-only" id="appupdate-check-btn" type="button">دوّر على تحديث</button></span>
       </div>
     </div>
   </div>
 
-  <!-- Batch Download Modal -->
-  <div id="batch-modal" class="modal-overlay hidden">
-    <div class="modal">
-      <div class="modal-header">
-        <h2>تحميل دفعة روابط</h2>
-        <button class="modal-close" id="batch-close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
-      </div>
-      <div class="modal-body">
-        <div class="setting-group">
-          <label for="batch-links">الصق الروابط — رابط في كل سطر</label>
-          <textarea id="batch-links" rows="8" spellcheck="false" placeholder="https://www.tiktok.com/@user/video/123...&#10;https://www.youtube.com/watch?v=...&#10;https://www.instagram.com/reel/..." style="width:100%; resize:vertical; direction:ltr; font-family:monospace; font-size:12px; padding:10px; border-radius:8px;"></textarea>
-          <span class="setting-hint" id="batch-count-hint">٠ رابط</span>
-        </div>
-        <div class="setting-group">
-          <label for="batch-folder">المجلد الأساسي</label>
-          <!-- Placeholder is filled from /api/env at runtime — a hard-coded path
-               here would be a stranger's folder on anyone else's machine. -->
-          <input type="text" id="batch-folder" spellcheck="false" placeholder="" style="direction:ltr;">
-        </div>
-        <div class="setting-group">
-          <label for="batch-subfolder">اسم مجلد المنتج</label>
-          <input type="text" id="batch-subfolder" spellcheck="false" placeholder="اكتب اسم المنتج — أو سيبه فاضي عشان يترقّم تلقائي ١، ٢، ٣...">
-          <span class="setting-hint">الفيديوهات هتنزل في: المجلد الأساسي ← اسم المنتج. لو سيبته فاضي هيعمل مجلد برقم جديد كل مرة.</span>
-        </div>
-      </div>
-      <div class="modal-footer">
-        <button class="btn btn-secondary" id="batch-paste"><svg class="i" aria-hidden="true"><use href="#i-clipboard"/></svg> لصق من الحافظة</button>
-        <button class="btn btn-primary" id="batch-download"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg> نزّل الكل</button>
-      </div>
-    </div>
-  </div>
-
-
-  <!-- Image search: any way of giving the picture searches right away -->
+  <!-- Image search -->
   <div id="lens-modal" class="modal-overlay hidden">
-    <div class="modal">
+    <div class="modal" role="dialog" aria-labelledby="lens-title">
       <div class="modal-header">
-        <h2>بحث بصورة</h2>
-        <button class="modal-close" id="lens-close" type="button"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
+        <h2 id="lens-title">دوّر بصورة</h2>
+        <button class="icon-btn" id="lens-close" type="button" aria-label="اقفل"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
       </div>
       <div class="modal-body">
         <button class="drop-zone" id="lens-drop" type="button">
           <svg class="i" aria-hidden="true"><use href="#i-image"/></svg>
-          <b>اسحب الصورة هنا أو الصقها <bdi dir="ltr">Ctrl+V</bdi></b>
-          <span>أو دوس عشان تختار ملف</span>
+          <b>اسحب صورة هنا، أو الصقها بـ <kbd>Ctrl+V</kbd></b>
+          <span>أو دوس واختار ملف</span>
         </button>
         <input type="file" id="lens-file" accept="image/*" hidden>
-        <div class="input-row">
-          <input type="text" id="lens-url" placeholder="أو الصق لينك الصورة" spellcheck="false">
-          <button class="btn btn-primary" id="lens-go" type="button">ابحث</button>
+        <div class="inline-field">
+          <input type="text" id="lens-url" placeholder="أو الصق لينك صورة" spellcheck="false">
+          <button class="btn btn-secondary" id="lens-go" type="button">دوّر</button>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- App Container: one navy side menu (bottom bar on phones) + the page -->
-  <div class="app">
-    <aside class="side">
-      <div class="logo">
-        <img class="logo-icon" src="icon.png?v=3" width="30" height="30" alt="">
-        <h1 class="logo-text">MediaGrab</h1>
+  <div class="modal-overlay hidden" id="yt-player-modal">
+    <div class="modal yt-player-box" role="dialog">
+      <div class="modal-header">
+        <h2 id="yt-player-title"></h2>
+        <button class="icon-btn" id="yt-player-close" type="button" aria-label="اقفل"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
       </div>
-      <nav class="nav">
-        <button class="nav-item active" id="home-btn" type="button"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span>التحميل</span></button>
-        <button class="nav-item" id="adlib-menu-btn" type="button"><svg class="i" aria-hidden="true"><use href="#i-megaphone"/></svg><span>مكتبة الإعلانات</span></button>
-        <button class="nav-item" id="ttads-menu-btn" type="button"><svg class="i" aria-hidden="true"><use href="#i-megaphone"/></svg><span>مكتبة إعلانات تيك توك</span></button>
-        <button class="nav-item" id="batch-btn" type="button"><svg class="i" aria-hidden="true"><use href="#i-list"/></svg><span>دفعة روابط</span></button>
-        <button class="nav-item" id="img-search-btn" type="button"><svg class="i" aria-hidden="true"><use href="#i-image"/></svg><span>بحث بصورة</span></button>
-      </nav>
-      <div class="nav nav-foot">
-        <button class="nav-item" id="settings-btn" type="button"><svg class="i" aria-hidden="true"><use href="#i-settings"/></svg><span>الإعدادات</span></button>
-        <button class="nav-item" id="theme-btn" type="button"><svg class="i" aria-hidden="true"><use href="#i-moon"/></svg><span id="theme-label">الوضع الداكن</span></button>
+      <div class="yt-player-body">
+        <video id="yt-player" controls playsinline></video>
+        <div class="yt-player-msg" id="yt-player-msg"></div>
       </div>
-      <div class="connection-status" id="connection-status" style="display:none"><span class="status-dot"></span><span class="status-text"></span></div>
-    </aside>
-
-    <main class="main-content">
-      <!-- The launcher: one box. A video link downloads; anything else opens
-           the real site in its own window with download buttons on it. -->
-      <section class="launcher" id="launcher">
-        <div class="launch-card">
-        <div class="launch-box">
-          <input type="text" id="main-input" placeholder="الصق اللينك أو اكتب كلمة بحث" spellcheck="false" autocomplete="off">
-          <button class="btn btn-primary btn-go" id="go-btn"><span id="go-label">نزّل</span></button>
-        </div>
-        <div class="product-banner hidden" id="product-banner"><img alt="" class="hidden"><div class="pb-txt"><small>وضع المنتج</small><b class="pb-name"></b></div><button type="button" class="btn" id="product-img">ابحث بالصورة</button><button type="button" class="btn" id="product-vid">دوّر على فيديوهات</button><button type="button" class="btn" id="product-open">افتح الفولدر</button><button type="button" class="btn pb-x" id="product-close" title="اقفل وضع المنتج" aria-label="اقفل وضع المنتج">✕</button></div>
-        <p class="launch-hint" id="launch-hint"></p>
-        <div class="launch-folder">
-          <span>بينزّل في:</span>
-          <div class="folder-wrap">
-            <button class="folder-chip" id="folder-chip" type="button" title="غيّر الفولدر (Ctrl+L)" aria-haspopup="true" aria-expanded="false"><svg class="i chip-ico" aria-hidden="true"><use href="#i-folder"/></svg><span id="folder-chip-name">—</span><svg class="i chip-caret" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
-            <div class="folder-pop hidden" id="folder-pop" role="dialog">
-              <input type="text" id="subfolder-input" placeholder="اسم فولدر جديد واضغط Enter" spellcheck="false" autocomplete="off">
-              <button class="pop-suggest hidden" id="folder-suggest" type="button"></button>
-              <div class="pop-title">آخر الفولدرات</div>
-              <div class="pop-list" id="folder-list"></div>
-              <div class="pop-sep"></div>
-              <button class="pop-action" id="folder-pick" type="button"><svg class="i" aria-hidden="true"><use href="#i-folder-open"/></svg> <span>اختار مكان تاني…</span></button>
-              <button class="pop-action" id="folder-open" type="button"><svg class="i" aria-hidden="true"><use href="#i-external"/></svg> <span>افتح الفولدر الحالي</span></button>
-            </div>
-          </div>
-          <span class="folder-path" id="folder-path"></span>
-        </div>
-        <div class="badges" id="badges">
-          <span class="row-label">افتح:</span>
-          <button class="badge" data-platform="tiktok" type="button">تيك توك</button>
-          <button class="badge" data-platform="youtube" type="button">يوتيوب</button>
-          <button class="badge" data-platform="instagram" type="button">إنستجرام</button>
-          <button class="badge" data-platform="facebook" type="button">فيسبوك</button>
-          <button class="badge" data-platform="pinterest" type="button">بنترست</button>
-        </div>
-        </div>
-      </section>
-
-
-      <section class="adlib-section" id="ttads-section" style="display:none;">
-        <div class="adlib-card">
-          <div class="adlib-head">
-            <div class="adlib-title"><h2>مكتبة إعلانات تيك توك</h2></div>
-            <p class="adlib-sub">أكتر إعلانات تيك توك أداءً في الدولة (وفي دول أوروبا المكتبة التجارية الرسمية) — وحمّل الفيديو بدوسة زر.</p>
-          </div>
-          <div class="adlib-grid">
-            <label class="adlib-field adlib-wide">
-              <span>كلمة البحث / اسم المنتج</span>
-              <input type="text" id="ttads-query" placeholder="مثال: مصحف · لعبة أطفال · منظم مطبخ">
-            </label>
-            <div class="adlib-field adlib-wide">
-              <span>كلمات جاهزة (دوسة واحدة تملا الخانة)</span>
-              <div class="adlib-chips" id="ttads-chips"></div>
-            </div>
-            <label class="adlib-field">
-              <span>الدولة</span>
-              <select id="ttads-country"></select>
-            </label>
-            <label class="adlib-field">
-              <span>المدة</span>
-              <select id="ttads-period">
-                <option value="7">آخر 7 أيام</option>
-                <option value="30" selected>آخر 30 يوم</option>
-                <option value="180">آخر 180 يوم</option>
-              </select>
-            </label>
-            <label class="adlib-field">
-              <span>الهدف</span>
-              <select id="ttads-objective">
-                <option value="" selected>أي هدف</option>
-                <option value="Conversions">مبيعات / تحويلات</option>
-                <option value="Product sales">مبيعات المنتج</option>
-                <option value="Traffic">زيارات</option>
-                <option value="Lead Generation">عملاء محتملين</option>
-                <option value="Video Views">مشاهدات فيديو</option>
-                <option value="Reach">وصول</option>
-                <option value="App Installs">تثبيت تطبيق</option>
-              </select>
-            </label>
-            <label class="adlib-field">
-              <span>اللايكات</span>
-              <select id="ttads-like">
-                <option value="" selected>أي عدد</option>
-                <option value="Top 1~20%">أعلى 20%</option>
-                <option value="Top 21~40%">من 21% لـ40%</option>
-                <option value="Top 41~60%">من 41% لـ60%</option>
-              </select>
-            </label>
-            <label class="adlib-field">
-              <span>الترتيب</span>
-              <select id="ttads-sort">
-                <option value="For You" selected>مقترح لك</option>
-                <option value="Reach">الأكتر وصولًا</option>
-                <option value="CTR">الأعلى نقرًا (CTR)</option>
-              </select>
-            </label>
-            <label class="adlib-field">
-              <span>لغة الإعلان</span>
-              <select id="ttads-lang">
-                <option value="" selected>أي لغة</option>
-                <option value="Arabic">عربي</option>
-                <option value="English">إنجليزي</option>
-              </select>
-            </label>
-          </div>
-          <div class="adlib-actions">
-            <button class="btn btn-primary" id="ttads-open-btn" type="button">
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-              <span>افتح مكتبة إعلانات تيك توك</span>
-            </button>
-          </div>
-        </div>
-      </section>
-
-      <section class="adlib-section" id="adlib-section" style="display:none;">
-        <div class="adlib-card">
-          <div class="adlib-head">
-            <div class="adlib-title">
-              <h2>مكتبة إعلانات فيسبوك</h2>
-            </div>
-            <p class="adlib-sub">جسّس على إعلانات أي منافس — فلتر بالدولة والنوع، وحمّل الإبداعات (صورة/فيديو) بدوسة زر. بيانات عامة بتشتغل من جهازك مباشرة.</p>
-          </div>
-
-          <div class="adlib-grid">
-            <label class="adlib-field adlib-wide">
-              <span>كلمة البحث / اسم المنتج</span>
-              <input type="text" id="adlib-query" placeholder="مثال: مصحف · لعبة أطفال · منظم مطبخ">
-            </label>
-
-            <div class="adlib-field adlib-wide">
-              <span>كلمات جاهزة بتطلّع منتجات (دوس عليها)</span>
-              <div class="adlib-chips" id="adlib-chips"></div>
-            </div>
-
-            <label class="adlib-field">
-              <span>الدولة</span>
-              <select id="adlib-country">
-                <option value="EG" selected>مصر</option>
-                <option value="SA">السعودية</option>
-                <option value="AE">الإمارات</option>
-                <option value="KW">الكويت</option>
-                <option value="QA">قطر</option>
-                <option value="MA">المغرب</option>
-                <option value="US">أمريكا</option>
-                <option value="GB">بريطانيا</option>
-                <option value="CA">كندا</option>
-                <option value="AU">أستراليا</option>
-                <option value="DE">ألمانيا</option>
-                <option value="FR">فرنسا</option>
-                <option value="ES">إسبانيا</option>
-                <option value="ALL">كل الدول</option>
-              </select>
-            </label>
-
-            <label class="adlib-field">
-              <span>نوع الوسيط</span>
-              <select id="adlib-media">
-                <option value="all" selected>الكل</option>
-                <option value="image">صور</option>
-                <option value="video">فيديوهات</option>
-                <option value="meme">صور بنص (Meme)</option>
-              </select>
-            </label>
-
-            <label class="adlib-field">
-              <span>حالة الإعلان</span>
-              <select id="adlib-status">
-                <option value="active" selected>شغّال دلوقتي</option>
-                <option value="all">الكل (شغّال + متوقف)</option>
-                <option value="inactive">متوقف</option>
-              </select>
-            </label>
-
-            <label class="adlib-field">
-              <span>اللغة</span>
-              <select id="adlib-lang">
-                <option value="ar" selected>عربي</option>
-                <option value="en">إنجليزي</option>
-                <option value="fr">فرنسي</option>
-                <option value="de">ألماني</option>
-                <option value="es">إسباني</option>
-                <option value="">كل اللغات</option>
-              </select>
-            </label>
-
-            <label class="adlib-field">
-              <span>المنصة</span>
-              <select id="adlib-platform">
-                <option value="" selected>كل المنصات</option>
-                <option value="facebook">فيسبوك</option>
-                <option value="instagram">إنستجرام</option>
-                <option value="messenger">ماسنجر</option>
-              </select>
-            </label>
-
-            <label class="adlib-field">
-              <span>مدة التشغيل (للمنتجات الرابحة)</span>
-              <select id="adlib-duration">
-                <option value="0" selected>أي مدة</option>
-                <option value="7">شغّال 7 أيام أو أكتر</option>
-                <option value="30">شغّال شهر أو أكتر (رابحة)</option>
-                <option value="60">شغّال شهرين أو أكتر</option>
-                <option value="90">شغّال 3 شهور أو أكتر (رابحة جداً)</option>
-              </select>
-            </label>
-          </div>
-
-          <div class="adlib-actions">
-            <button class="btn btn-primary" id="adlib-open-btn">
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-              <span>افتح مكتبة الإعلانات</span>
-            </button>
-            <span class="adlib-note">جوّه النافذة: تحميل الإبداع · نسخ النص · رابط الهبوط · كل إعلانات نفس الصفحة</span>
-          </div>
-        </div>
-      </section>
-
-      <div class="loading hidden" id="loading">
-        <div class="spinner"></div>
-        <span>ثانية واحدة…</span>
-      </div>
-
-      <!-- YouTube search results (long videos only) -->
-      <section class="queue-section yt-results hidden" id="yt-results">
-        <div class="section-header">
-          <h2>نتايج يوتيوب <span class="queue-count" id="yt-count"></span></h2>
-          <div class="section-header-actions">
-            <button class="btn btn-ghost btn-sm" id="yt-close">قفل</button>
-          </div>
-        </div>
-        <div class="yt-status" id="yt-status"></div>
-        <div class="yt-grid" id="yt-grid"></div>
-      </section>
-
-      <div class="modal-overlay hidden" id="yt-player-modal">
-        <div class="modal yt-player-box">
-          <div class="modal-header">
-            <h2 id="yt-player-title"></h2>
-            <button class="modal-close" id="yt-player-close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
-          </div>
-          <div class="yt-player-body">
-            <video id="yt-player" controls playsinline></video>
-            <div class="yt-player-msg" id="yt-player-msg"></div>
-          </div>
-          <div class="yt-player-actions"><button class="btn btn-primary" id="yt-player-dl">نزّل الفيديو</button></div>
-        </div>
-      </div>
-
-      <!-- Download Queue -->
-      <section class="queue-section" id="queue-section">
-        <div class="section-header">
-          <h2>التحميلات <span class="queue-count" id="queue-count"></span></h2>
-          <div class="section-header-actions">
-            <button class="btn btn-danger btn-sm hidden" id="stop-all-btn">إيقاف الكل</button>
-            <button class="btn btn-ghost btn-sm" id="clear-completed-btn">مسح المكتمل</button>
-          </div>
-        </div>
-        <div class="queue-list" id="queue-list">
-          <div class="queue-empty" id="queue-empty">
-            <svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" opacity="0.3"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-            <p>مفيش تحميلات دلوقتي</p>
-          </div>
-        </div>
-      </section>
-    </main>
+      <div class="yt-player-actions"><button class="btn btn-primary" id="yt-player-dl" type="button"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>نزّل الفيديو</button></div>
+    </div>
   </div>
 
+  <!-- In-app confirm (replaces the system confirm()) -->
+  <div id="ask-modal" class="modal-overlay ask hidden">
+    <div class="modal" role="alertdialog" aria-labelledby="ask-title">
+      <div class="modal-body"><h3 id="ask-title"></h3><p id="ask-text"></p></div>
+      <div class="ask-foot"><button class="btn btn-ghost" id="ask-no" type="button">لأ</button><button class="btn btn-primary" id="ask-yes" type="button">أيوه</button></div>
+    </div>
+  </div>
+
+  <div id="connection-status" hidden><span class="status-text"></span></div>
+
   <script src="/socket.io/socket.io.js"></script>
+  <script src="ui.js"></script>
+  <script src="ads.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

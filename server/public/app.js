@@ -1,223 +1,128 @@
 /**
- * MediaGrab — Client
+ * MediaGrab: client.
  *
- * The app is a launcher and a download queue, nothing else. It never renders
- * a platform's content: a video link downloads straight away, and anything
- * else (a word, a profile, a page) opens the REAL site in its own window with
- * a download button on every post. What you click there lands in the queue
- * below through `embed:download`.
+ * The app is one box and a download list. It never renders a platform's
+ * content (one exception: YouTube keyword results, by decision). A video link
+ * downloads straight away; several links download together; anything else (a
+ * word, a profile, a page) opens the REAL site in its own window with a
+ * download button on every post. What is clicked there lands in the list
+ * through `embed:download`.
  */
-
 (function () {
   'use strict';
+  const { el, icon, iconBtn, toast, ask, seg, segSet } = window.MGUI;
+  const $ = (sel) => document.querySelector(sel);
+  const $$ = (sel) => document.querySelectorAll(sel);
 
   // ─── State ──────────────────────────────────────────
   const state = {
     platform: 'tiktok',
     queue: new Map(),
     activeBatch: null,
-    // Filled from /api/env on boot; these are only what we assume until then.
+    product: null,
     env: { platform: 'win32', sep: '\\', home: '', defaultOutputDir: '' },
-    settings: {
-      outputDir: '',
-      quality: 'best',
-      concurrent: 3,
-      filenameTemplate: '{title}',
-      autoDetect: true,
-      autoDownload: false,
-      skipExisting: true,
-      organizeByAuthor: false,
-      notifyOnComplete: true,
-      speedLimitKBps: 0,
-      downloadSubs: false,
-      cookiesFile: '',
-      customArgs: '',
-    },
+    settings: { outputDir: '', quality: 'best' },
   };
-
-  // ─── DOM ────────────────────────────────────────────
-  const $ = (sel) => document.querySelector(sel);
-  const $$ = (sel) => document.querySelectorAll(sel);
+  // Engine options the UI no longer exposes keep these fixed values.
+  const FIXED = {
+    concurrent: 3, filenameTemplate: '{title}', skipExisting: true, organizeByAuthor: false,
+    notifyOnComplete: true, speedLimitKBps: 0, downloadSubs: false, cookiesFile: '', customArgs: '',
+  };
+  const QUALITIES = ['best', '720', '480'];
+  const SETTINGS_KEY = 'mediagrab_settings';
+  const LAST_SUB_KEY = 'mediagrab_last_subfolder';
+  const PLATFORM_KEY = 'mediagrab_platform';
 
   const dom = {
+    page: $('#page'),
     mainInput: $('#main-input'),
     goBtn: $('#go-btn'),
     goLabel: $('#go-label'),
-    launchHint: $('#launch-hint'),
-    launchPlatform: $('#launch-platform'),
-    imgSearchBtn: $('#img-search-btn'),
+    goIcon: $('#go-icon'),
     subfolderInput: $('#subfolder-input'),
-    folderPath: $('#folder-path'),
-    launcher: $('#launcher'),
-    homeBtn: $('#home-btn'),
     folderChip: $('#folder-chip'),
     folderChipName: $('#folder-chip-name'),
-    adlibMenuBtn: $('#adlib-menu-btn'),
     folderPop: $('#folder-pop'),
     folderList: $('#folder-list'),
     folderSuggest: $('#folder-suggest'),
-    adlibSection: $('#adlib-section'),
     queueList: $('#queue-list'),
     queueCount: $('#queue-count'),
     queueEmpty: $('#queue-empty'),
     stopAllBtn: $('#stop-all-btn'),
-    clearCompletedBtn: $('#clear-completed-btn'),
-    loading: $('#loading'),
-    connectionStatus: $('#connection-status'),
-    settingsBtn: $('#settings-btn'),
+    clearBtn: $('#clear-completed-btn'),
     settingsModal: $('#settings-modal'),
-    settingsClose: $('#settings-close'),
-    settingsSave: $('#settings-save'),
-    settingsReset: $('#settings-reset'),
-    toastContainer: $('#toast-container'),
   };
 
   /* ─── The platforms ───────────────────────────────────────────────────────
-   * `post` is what tells a single video apart from everything else on the
-   * same site: a link that matches it downloads, a link that doesn't opens
-   * the page in a window (a profile, a hashtag, a search, the site itself). */
+   * `post` tells a single video apart from everything else on the same site:
+   * a link that matches downloads; one that doesn't opens in a window. */
   const PLATFORMS = {
-    tiktok: {
-      name: 'تيك توك',
-      site: /tiktok\.com|vm\.tiktok/i,
-      post: /\/(video|photo)\/\d+|vm\.tiktok\.com\//i,
-      id: /\/(?:video|photo)\/(\d+)/,
-      ask: 'اكتب اللي بتدوّر عليه على تيك توك',
-    },
-    youtube: {
-      name: 'يوتيوب',
-      site: /youtube\.com|youtu\.be/i,
-      post: /[?&]v=[\w-]{11}|youtu\.be\/[\w-]{11}|\/shorts\/[\w-]{11}/i,
-      id: /(?:[?&]v=|youtu\.be\/|\/shorts\/)([\w-]{11})/,
-      ask: 'اكتب اللي بتدوّر عليه على يوتيوب',
-    },
-    instagram: {
-      name: 'إنستجرام',
-      site: /instagram\.com|instagr\.am/i,
-      post: /\/(p|reel|tv)\/[^/?]+/i,
-      id: /\/(?:p|reel|tv)\/([^/?]+)/,
-      ask: 'اكتب كلمة — أو @اسم حساب',
-    },
-    facebook: {
-      name: 'فيسبوك',
-      site: /facebook\.com|fb\.watch|fb\.com/i,
-      post: /[?&]v=\d+|\/reel\/\d+|\/videos\/\d+|fb\.watch\//i,
-      id: /(?:[?&]v=|\/reel\/|\/videos\/)(\d+)/,
-      ask: 'اكتب كلمة — أو اسم صفحة',
-    },
-    pinterest: {
-      name: 'بنترست',
-      site: /pinterest\.com|pin\.it/i,
-      post: /\/pin\/\d+|pin\.it\//i,
-      id: /\/pin\/(\d+)/,
-      ask: 'اكتب اللي بتدوّر عليه على بنترست',
-    },
-    adlibrary: { name: 'مكتبة الإعلانات' },
+    tiktok: { name: 'تيك توك', site: /tiktok\.com|vm\.tiktok/i, post: /\/(video|photo)\/\d+|vm\.tiktok\.com\//i, id: /\/(?:video|photo)\/(\d+)/ },
+    youtube: { name: 'يوتيوب', site: /youtube\.com|youtu\.be/i, post: /[?&]v=[\w-]{11}|youtu\.be\/[\w-]{11}|\/shorts\/[\w-]{11}/i, id: /(?:[?&]v=|youtu\.be\/|\/shorts\/)([\w-]{11})/ },
+    instagram: { name: 'إنستجرام', site: /instagram\.com|instagr\.am/i, post: /\/(p|reel|tv)\/[^/?]+/i, id: /\/(?:p|reel|tv)\/([^/?]+)/ },
+    facebook: { name: 'فيسبوك', site: /facebook\.com|fb\.watch|fb\.com/i, post: /[?&]v=\d+|\/reel\/\d+|\/videos\/\d+|fb\.watch\//i, id: /(?:[?&]v=|\/reel\/|\/videos\/)(\d+)/ },
+    pinterest: { name: 'بنترست', site: /pinterest\.com|pin\.it/i, post: /\/pin\/\d+|pin\.it\//i, id: /\/pin\/(\d+)/ },
   };
-
-  function platformName(key) { return (PLATFORMS[key] || {}).name || key; }
+  const platformName = (key) => (PLATFORMS[key] || {}).name || key;
+  const isAndroid = () => state.env.platform === 'android';
 
   function detectPlatform(url) {
-    for (const [key, p] of Object.entries(PLATFORMS)) {
-      if (p.site && p.site.test(url)) return key;
-    }
+    for (const [key, p] of Object.entries(PLATFORMS)) if (p.site.test(url)) return key;
     return null;
   }
-
   function isValidUrl(s) {
     if (!s) return false;
-    try {
-      const u = new URL(s);
-      return u.protocol === 'http:' || u.protocol === 'https:';
-    } catch { return false; }
+    try { const u = new URL(s); return u.protocol === 'http:' || u.protocol === 'https:'; } catch { return false; }
   }
+  const isSinglePost = (key, url) => !!(PLATFORMS[key] && PLATFORMS[key].post.test(url));
+  const linksIn = (text) => (text || '').split(/[\s,;]+/).map((s) => s.trim()).filter(isValidUrl);
 
-  // A link to ONE video/pin/post — the only thing that skips the window.
-  function isSinglePost(key, url) {
-    const p = PLATFORMS[key];
-    return !!(p && p.post && p.post.test(url));
-  }
-
-  // The name a download gets. Built from the post's id, never from the raw
-  // URL — a URL as a filename came out as "https___www...mp4", which Windows
-  // would not open. Popup downloads are named the same way.
+  // A download is named from the post's id, never the raw URL (a URL as a
+  // filename came out as "https___www...mp4", which Windows would not open).
   function nameFor(key, url) {
     const p = PLATFORMS[key];
     const m = p && p.id && url.match(p.id);
     return m ? `${key}_${m[1]}` : '';
   }
 
-  // ─── Socket.IO ──────────────────────────────────────
-  let socket;
-
+  // ─── Socket ─────────────────────────────────────────
   function initSocket() {
-    socket = io({ transports: ['websocket', 'polling'], reconnection: true });
-
+    const socket = io({ transports: ['websocket', 'polling'], reconnection: true });
     socket.on('connect', async () => {
-      setConnection(true, 'متصل');
-      // Rebuild the queue from the server for anything we don't know about
-      // (e.g. after a refresh).
       try {
-        const r = await fetch('/api/active');
-        const data = await r.json();
-        for (const item of data.active || []) {
-          if (state.queue.has(item.id)) continue;
-          addQueueItem({ id: item.id, title: item.title, thumbnail: '', url: '', status: item.status, progress: 0 });
+        const data = await (await fetch('/api/active')).json();
+        for (const it of data.active || []) {
+          if (!state.queue.has(it.id)) addQueueItem({ id: it.id, title: it.title, status: it.status, progress: 0 });
         }
-      } catch { /* ignore */ }
+      } catch (e) { console.warn('[ui] active', e); }
     });
-
-    socket.on('disconnect', () => setConnection(false, 'بيحاول يتصل…'));
-    socket.on('connect_error', () => setConnection(false, 'مفيش اتصال'));
-
-    socket.on('download:progress', (data) => {
-      if (!state.queue.has(data.id)) {
-        addQueueItem({ id: data.id, title: data.title || 'فيديو', thumbnail: '', url: '', status: 'downloading', progress: data.progress || 0 });
+    socket.on('download:progress', (d) => {
+      if (!state.queue.has(d.id)) addQueueItem({ id: d.id, title: d.title || 'فيديو', status: 'downloading', progress: d.progress || 0 });
+      updateQueueItem(d.id, { progress: d.progress, speed: d.speed, eta: d.eta, title: d.title, status: 'downloading' });
+    });
+    socket.on('download:complete', (d) => {
+      updateQueueItem(d.id, { progress: 100, status: 'completed', filePath: d.filePath, title: d.title, note: d.copied ? 'متنزّل قبل كده' : d.dedupe || d.skipped ? 'موجود قبل كده' : '' });
+      if (!inBatch(d.id) && d.filePath) {
+        toast('اتنزّل: ' + truncate(d.title || 'فيديو', 48), 'success', 6000, [
+          { label: 'شغّل', onClick: () => openDownloadedFile(d.filePath) },
+          { label: 'الفولدر', onClick: () => openDownloadedFolder(d.filePath) },
+        ]);
       }
-      updateQueueItem(data.id, {
-        progress: data.progress, speed: data.speed, eta: data.eta, title: data.title,
-        status: 'downloading', downloaded: data.downloaded, total: data.total,
-      });
+      onTaskFinished(d.id, d.skipped ? 'skipped' : 'completed');
     });
-
-    socket.on('download:complete', (data) => {
-      updateQueueItem(data.id, { progress: 100, status: 'completed', filePath: data.filePath, title: data.title });
-      const msg = data.copied ? `اتنسخ للفولدر (كان متحمّل قبل كده): ${truncate(data.title || 'فيديو', 40)}` : data.dedupe
-        ? `سبق تنزيله: ${truncate(data.title || 'فيديو', 45)}`
-        : data.skipped
-          ? `تم تخطّى (موجود): ${truncate(data.title || 'فيديو', 50)}`
-          : `تم: ${truncate(data.title || 'فيديو', 50)}` + (data.info ? ` · ${data.info}` : '');
-      const actions = data.filePath ? [
-        { label: '▶ فتح الملف', onClick: () => openDownloadedFile(data.filePath) },
-        { label: 'المجلد', onClick: () => openDownloadedFolder(data.filePath) },
-      ] : [];
-      toast(msg, 'success', 8000, actions);
-      onTaskFinished(data.id, data.skipped ? 'skipped' : 'completed');
-    });
-
-    socket.on('download:error', (data) => {
-      updateQueueItem(data.id, { status: 'error', error: data.error });
-      const failed = state.queue.get(data.id);
-      toast('ماتحمّلش: ' + truncate((failed && failed.title) || data.title || 'فيديو', 45) + (data.error ? ' — ' + truncate(String(data.error), 60) : ''),
-        'error', 15000, [{ label: '↻ إعادة المحاولة', onClick: () => retryDownload(data.id) }]);
-      onTaskFinished(data.id, 'error');
-    });
-
-    socket.on('download:queued', (data) => {
-      if (!state.queue.has(data.id)) {
-        addQueueItem({ id: data.id, title: data.title || 'فيديو', thumbnail: '', url: '', status: 'queued', progress: 0 });
-      } else {
-        updateQueueItem(data.id, { status: 'queued', progress: 0 });
+    socket.on('download:error', (d) => {
+      updateQueueItem(d.id, { status: 'error', error: d.error });
+      if (!inBatch(d.id)) {
+        const it = state.queue.get(d.id);
+        toast('ماتنزّلش: ' + truncate((it && it.title) || d.title || 'فيديو', 40), 'error', 9000, [{ label: 'جرّب تاني', onClick: () => retryDownload(d.id) }]);
       }
+      onTaskFinished(d.id, 'error');
     });
-
-    socket.on('download:cancelled', (data) => updateQueueItem(data.id, { status: 'cancelled' }));
-  }
-
-  function setConnection(ok, text) {
-    dom.connectionStatus.classList.toggle('connected', ok);
-    const el = dom.connectionStatus.querySelector('.status-text');
-    if (el) el.textContent = text;
+    socket.on('download:queued', (d) => {
+      if (!state.queue.has(d.id)) addQueueItem({ id: d.id, title: d.title || 'فيديو', status: 'queued', progress: 0 });
+      else updateQueueItem(d.id, { status: 'queued', progress: 0 });
+    });
+    socket.on('download:cancelled', (d) => updateQueueItem(d.id, { status: 'cancelled' }));
   }
 
   // ─── API ────────────────────────────────────────────
@@ -229,292 +134,236 @@
     if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
     return data;
   }
+  const engineOpts = () => Object.assign({ quality: state.settings.quality }, FIXED);
+  const currentBase = () => (state.settings.outputDir || '').trim() || state.env.defaultOutputDir || '';
 
-  // Single link → queue. A fresh queue id every time, so re-downloading the
-  // same link adds a row instead of overwriting the old one.
+  // One link → the list. A fresh id every time, so the same link twice is two rows.
   async function startDownload(url, info = {}) {
-    if (!isValidUrl(url)) return toast('الرابط ده مش مظبوط', 'warning');
+    if (!isValidUrl(url)) return toast('اللينك ده مش مظبوط', 'warning');
     const id = generateId();
-    addQueueItem({
-      id, title: info.title || url, thumbnail: info.thumbnail || '',
-      url, status: 'queued', progress: 0,
-    });
-
+    const platform = info.platform || detectPlatform(url) || state.platform;
+    addQueueItem({ id, title: info.title || url, thumbnail: info.thumbnail || '', url, platform, status: 'queued', progress: 0 });
     try {
-      await apiCall('/download', {
-        url, platform: info.platform || state.platform, id,
-        title: info.title || '',
-        author: info.author || '',
-        kind: info.kind || null,
-        quality: info.quality || state.settings.quality,
+      await apiCall('/download', Object.assign(engineOpts(), {
+        url, platform, id,
+        title: info.title || '', author: info.author || '', kind: info.kind || null,
         outputDir: state.settings.outputDir,
-        filenameTemplate: state.settings.filenameTemplate,
-        concurrent: state.settings.concurrent,
-        skipExisting: state.settings.skipExisting,
-        organizeByAuthor: state.settings.organizeByAuthor,
-        speedLimitKBps: state.settings.speedLimitKBps,
-        downloadSubs: state.settings.downloadSubs,
-        cookiesFile: state.settings.cookiesFile,
-        customArgs: state.settings.customArgs,
-        subfolder: state.product
-          ? state.product.folder + (info.kind === 'image' ? '/صور' : '/فيديوهات')
-          : getCurrentSubfolder(),
-        downloadUrl: info.downloadUrl || null,
-        hdDownloadUrl: info.hdDownloadUrl || null,
-      });
+        subfolder: state.product ? state.product.folder + (info.kind === 'image' ? '/صور' : '/فيديوهات') : getCurrentSubfolder(),
+        downloadUrl: info.downloadUrl || null, hdDownloadUrl: info.hdDownloadUrl || null,
+      }));
     } catch (err) {
       updateQueueItem(id, { status: 'error', error: err.message });
-      toast('حصلت مشكلة — جرّب تاني', 'error');
     }
   }
 
-  // Batch — we pre-create the queue rows with ids we control, then send those
-  // exact ids to the server so its progress events match our rows.
   /* Product mode (mediagrab://product…): every download is filed under
    * <base>/منتجات/<id name>/صور or /فيديوهات, whatever door it came through. */
   async function startBatchDownload(items, opts = {}) {
     const pr = state.product;
     if (pr && items.length && (!opts.subfolder || opts.subfolder === pr.folder)) {
-      const isImg = (it) => it.kind === 'image';
-      const imgs = items.filter(isImg), vids = items.filter((it) => !isImg(it));
-      if (imgs.length) await startBatchDownloadRaw(imgs, Object.assign({}, opts, { subfolder: pr.folder + '/صور' }));
-      if (vids.length) await startBatchDownloadRaw(vids, Object.assign({}, opts, { subfolder: pr.folder + '/فيديوهات' }));
+      const imgs = items.filter((it) => it.kind === 'image');
+      const vids = items.filter((it) => it.kind !== 'image');
+      if (imgs.length) await startBatchRaw(imgs, Object.assign({}, opts, { subfolder: pr.folder + '/صور' }));
+      if (vids.length) await startBatchRaw(vids, Object.assign({}, opts, { subfolder: pr.folder + '/فيديوهات' }));
       return;
     }
-    return startBatchDownloadRaw(items, opts);
+    return startBatchRaw(items, opts);
   }
 
-  async function startBatchDownloadRaw(items, opts = {}) {
+  // Rows are created with ids we control, and those exact ids go to the server
+  // so its progress events land on our rows.
+  async function startBatchRaw(items, opts = {}) {
     if (!items.length) return;
     if (items.length >= 5 && !(await diskSpaceOk(items))) return;
-
-    const enriched = items.map((item) => ({
-      id: generateId(),
-      url: item.url,
-      title: item.title || 'فيديو',
-      thumbnail: item.thumbnail || '',
-      downloadUrl: item.downloadUrl || null,
-      hdDownloadUrl: item.hdDownloadUrl || null,
-      author: item.author || '',
-      platform: item.platform || state.platform,
-      kind: item.kind || null,
+    const list = items.map((it) => ({
+      id: generateId(), url: it.url, title: it.title || 'فيديو', thumbnail: it.thumbnail || '',
+      downloadUrl: it.downloadUrl || null, hdDownloadUrl: it.hdDownloadUrl || null,
+      author: it.author || '', platform: it.platform || state.platform, kind: it.kind || null,
     }));
-
-    for (const it of enriched) {
-      // Keep where it was going, so «إعادة المحاولة» lands in the SAME folder.
-      addQueueItem({ id: it.id, title: it.title, thumbnail: it.thumbnail, url: it.url, status: 'queued', progress: 0,
-        platform: it.platform, kind: it.kind, batchOpts: opts });
+    for (const it of list) {
+      // Keep where it was going, so a retry lands in the SAME folder.
+      addQueueItem({ id: it.id, title: it.title, thumbnail: it.thumbnail, url: it.url, status: 'queued', progress: 0, platform: it.platform, kind: it.kind, batchOpts: opts });
     }
-    state.activeBatch = { ids: new Set(enriched.map((e) => e.id)), total: enriched.length, finished: 0, errors: 0, skipped: 0 };
-
+    if (list.length > 1) state.activeBatch = { ids: new Set(list.map((e) => e.id)), total: list.length, finished: 0, errors: 0 };
     try {
-      await apiCall('/download', {
-        type: 'batch',
-        platform: enriched[0].platform || state.platform,
-        url: enriched[0].url || '',
-        selectedVideos: enriched,
-        quality: state.settings.quality,
+      await apiCall('/download', Object.assign(engineOpts(), {
+        type: 'batch', platform: list[0].platform, url: list[0].url || '', selectedVideos: list,
         outputDir: opts.outputDir || state.settings.outputDir,
-        filenameTemplate: state.settings.filenameTemplate,
-        concurrent: state.settings.concurrent,
-        skipExisting: state.settings.skipExisting,
-        organizeByAuthor: state.settings.organizeByAuthor,
-        speedLimitKBps: state.settings.speedLimitKBps,
-        downloadSubs: state.settings.downloadSubs,
-        cookiesFile: state.settings.cookiesFile,
-        customArgs: state.settings.customArgs,
         subfolder: opts.subfolder !== undefined ? opts.subfolder : getCurrentSubfolder(),
         ignoreGlobalDedupe: opts.ignoreGlobalDedupe || false,
-      });
-      toast(`بدأنا ${enriched.length} تحميل`, 'info');
+      }));
     } catch (err) {
-      enriched.forEach((it) => updateQueueItem(it.id, { status: 'error', error: err.message }));
-      toast('حصلت مشكلة — جرّب تاني', 'error');
+      list.forEach((it) => updateQueueItem(it.id, { status: 'error', error: err.message }));
     }
   }
 
-  // Rough guard before a big batch: a full disk fails every item one by one.
+  // A full disk fails every item one by one, so warn before a big batch.
   async function diskSpaceOk(items) {
     try {
       const ds = await (await fetch('/api/disk-space')).json();
       if (!ds.supported) return true;
-      const bytesPerSec = state.platform === 'youtube' ? 250 * 1024 : 150 * 1024;
-      const estimated = items.reduce((s, it) => s + (it.duration || 0), 0) * bytesPerSec;
+      const estimated = items.reduce((s, it) => s + (it.duration || 0), 0) * 200 * 1024;
       if (estimated <= ds.freeBytes * 0.9) return true;
-      const need = (estimated / 1024 / 1024 / 1024).toFixed(2);
-      const free = (ds.freeBytes / 1024 / 1024 / 1024).toFixed(2);
-      return confirm(`المساحة الفاضية قليلة!\n\nمتوقع: ${need} GB\nفاضي: ${free} GB\n\nتكمّل؟`);
-    } catch { return true; }
+      const gb = (b) => (b / 1024 ** 3).toFixed(1) + ' GB';
+      return ask({ title: 'المساحة مش هتكفي غالبًا', text: `محتاج حوالي ${gb(estimated)} والفاضي ${gb(ds.freeBytes)}.`, yes: 'كمّل برضه', no: 'استنى' });
+    } catch (e) { console.warn('[ui] disk', e); return true; }
   }
 
   async function cancelDownload(id) {
     try {
       await apiCall(`/cancel/${id}`, null, 'POST');
       updateQueueItem(id, { status: 'cancelled' });
-    } catch {
-      toast('مقدرناش نلغي التحميل', 'error');
-    }
+    } catch (e) { toast('معرفناش نوقّفه', 'error'); }
   }
 
-  /* ─── The launcher ────────────────────────────────────────────────────────
+  /* ─── The box ─────────────────────────────────────────────────────────────
    * One box, one button. What the button does is decided by what's in the
-   * box, and the label says which before it's pressed. */
+   * box, and its label says which before it's pressed. */
+  function intent() {
+    const text = (dom.mainInput.value || '').trim();
+    if (!text) return { kind: 'empty' };
+    const links = linksIn(text);
+    if (links.length > 1) return { kind: 'many', links };
+    if (!isValidUrl(text)) return { kind: 'word', text, yt: state.platform === 'youtube' && !isAndroid() };
+    const key = detectPlatform(text) || state.platform;
+    return isSinglePost(key, text) ? { kind: 'one', url: text, key } : { kind: 'page', url: text, key };
+  }
 
-  function currentBase() {
-    return (state.settings.outputDir || '').trim() || batchDefaultDir();
+  function updateGoButton() {
+    const it = intent();
+    const L = {
+      empty: ['نزّل', 'download', 'الصق لينك فيديو'],
+      one: ['نزّل', 'download', `فيديو من ${platformName(it.key)}: هينزل على طول`],
+      many: [`نزّل ${it.links ? it.links.length : ''}`, 'download', 'كل اللينكات هتنزل في نفس الفولدر'],
+      page: ['افتح', 'external', `هتتفتح في شباك ${platformName(it.key)} وعليها أزرار تحميل`],
+      word: [it.yt ? 'دوّر' : 'دوّر', 'search', it.yt ? 'هنعرض فيديوهات يوتيوب الطويلة هنا' : `هندوّر في ${platformName(state.platform)}، وتقدر تغيّر الموقع من تحت`],
+    }[it.kind];
+    dom.goLabel.textContent = L[0];
+    dom.goIcon.setAttribute('href', '#i-' + L[1]);
+    dom.goBtn.title = L[2];
+  }
+
+  function clearBox() { dom.mainInput.value = ''; updateGoButton(); }
+
+  function go() {
+    const it = intent();
+    if (it.kind === 'empty') { dom.mainInput.focus(); return toast('الصق لينك أو اكتب كلمة', 'info', 2500); }
+    if (it.kind === 'many') {
+      startBatchDownload(it.links.map((u) => { const k = detectPlatform(u) || state.platform; return { url: u, platform: k, title: nameFor(k, u) || u }; }));
+      return clearBox();
+    }
+    if (it.kind === 'one') { startDownload(it.url, { platform: it.key, title: nameFor(it.key, it.url) }); return clearBox(); }
+    if (it.kind === 'page') return openPopup(it.key, { url: it.url });
+    if (it.yt) return ytSearch(it.text);
+    openPopup(state.platform, { query: it.text });
   }
 
   async function openPopup(key, opts = {}) {
     const api = window.electronAPI && window.electronAPI.embed;
-    if (!api) return toast('فتح المواقع متاح في تطبيق سطح المكتب بس', 'warning');
+    if (!api) return toast('فتح المواقع على الكمبيوتر والموبايل بس', 'warning');
     const r = await api.open(key, Object.assign({ base: currentBase() }, opts));
-    if (r && r.success === false) return toast('مقدرناش نفتح الموقع — اتأكد من النت', 'error');
-    toast(`فتحنا ${platformName(key)} — دوس «تحميل» على أي حاجة`, 'info', 5000);
+    if (r && r.success === false) toast('الموقع مافتحش، اتأكد من النت', 'error');
+  }
+
+  function selectPlatform(key) {
+    state.platform = key;
+    $$('.site').forEach((b) => {
+      const on = b.dataset.platform === key;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-checked', String(on));
+    });
+    try { localStorage.setItem(PLATFORM_KEY, key); } catch (e) { console.warn('[ui] storage', e); }
+    updateGoButton();
+  }
+
+  // A pill picks where a word goes; with something in the box it opens it there.
+  function onSite(key) {
+    const was = state.platform;
+    selectPlatform(key);
+    const text = (dom.mainInput.value || '').trim();
+    if (!text) return was === key ? openPopup(key) : dom.mainInput.focus();
+    if (isValidUrl(text)) return openPopup(key, { url: text });
+    if (key === 'youtube' && !isAndroid()) return ytSearch(text);
+    openPopup(key, { query: text });
   }
 
   /* ─── YouTube search inside the app ───────────────────────────────────────
-   * The one exception to «no platform content inside» (Ahmed 24/11): a YouTube
-   * keyword shows long videos only (no Shorts / live), plays them from the
-   * extracted stream (no ads) and downloads from the same card. */
+   * The one exception to «no platform content inside»: a YouTube keyword shows
+   * long videos only, plays them from the extracted stream, downloads in place. */
   const yt = { token: 0, current: null };
 
-  function ytEl(tag, cls, text) {
-    const e = document.createElement(tag);
-    if (cls) e.className = cls;
-    if (text != null) e.textContent = text;
-    return e;
-  }
+  function ytClose() { $('#yt-results').classList.add('hidden'); $('#yt-grid').textContent = ''; yt.token++; }
+  function ytDownload(it) { startDownload('https://www.youtube.com/watch?v=' + it.id, { platform: 'youtube', title: it.title, thumbnail: it.thumb }); }
 
-  function ytClose() {
-    $('#yt-results').classList.add('hidden');
-    $('#yt-grid').textContent = '';
-    yt.token++;
-  }
-
-  function ytDownload(it) {
-    startDownload('https://www.youtube.com/watch?v=' + it.id, {
-      platform: 'youtube', title: it.title, thumbnail: it.thumb,
-    });
-    toast('ضفناه للتحميلات', 'success', 2500);
-  }
-
-  async function ytPlay(it) {
-    const modal = $('#yt-player-modal');
+  function ytPlay(it) {
     const video = $('#yt-player');
     const msg = $('#yt-player-msg');
     yt.current = it;
     $('#yt-player-title').textContent = it.title;
     msg.textContent = 'ثواني… بنجهّز الفيديو';
     video.pause();
-    modal.classList.remove('hidden');
-    try {
-      video.onerror = () => { if (yt.current === it) msg.textContent = 'مقدرناش نشغّل الفيديو — جرّب نزّله'; };
-      video.onloadeddata = () => { msg.textContent = ''; };
-      video.src = '/api/yt/play?id=' + encodeURIComponent(it.id);
-      video.play().catch(() => {});
-    } catch (e) {
-      msg.textContent = 'مقدرناش نشغّل الفيديو — جرّب نزّله';
-    }
+    $('#yt-player-modal').classList.remove('hidden');
+    video.onerror = () => { if (yt.current === it) msg.textContent = 'مش راضي يشتغل هنا. نزّله أحسن'; };
+    video.onloadeddata = () => { msg.textContent = ''; };
+    video.src = '/api/yt/play?id=' + encodeURIComponent(it.id);
+    video.play().catch(() => {});
   }
-
   function ytClosePlayer() {
-    const video = $('#yt-player');
-    video.pause();
-    video.src = '';
+    const v = $('#yt-player');
+    v.pause(); v.removeAttribute('src'); v.load();
     yt.current = null;
     $('#yt-player-modal').classList.add('hidden');
   }
 
   function ytCard(it) {
-    const card = ytEl('div', 'yt-card');
-    const thumb = ytEl('button', 'yt-thumb');
+    const card = el('div', 'yt-card');
+    const thumb = el('button', 'yt-thumb');
     thumb.type = 'button';
-    const img = document.createElement('img');
-    img.src = it.thumb; img.alt = ''; img.loading = 'lazy';
-    thumb.append(img, ytEl('span', 'yt-dur', formatDuration(it.duration)), ytEl('span', 'yt-play', '▶'));
+    thumb.title = 'شغّل';
+    const img = el('img'); img.src = it.thumb; img.alt = ''; img.loading = 'lazy';
+    const play = el('span', 'yt-play'); play.appendChild(icon('play'));
+    thumb.append(img, el('span', 'yt-dur', formatDuration(it.duration)), play);
     thumb.addEventListener('click', () => ytPlay(it));
-    const meta = ytEl('div', 'yt-meta');
-    meta.append(ytEl('div', 'yt-title', it.title), ytEl('div', 'yt-channel', it.channel));
-    const actions = ytEl('div', 'yt-card-actions');
-    const play = ytEl('button', 'btn btn-ghost btn-sm', 'شغّل');
-    play.addEventListener('click', () => ytPlay(it));
-    const dl = ytEl('button', 'btn btn-primary btn-sm', 'نزّل');
-    dl.addEventListener('click', () => ytDownload(it));
-    actions.append(play, dl);
+    const meta = el('div', 'yt-meta');
+    meta.append(el('div', 'yt-title', it.title), el('div', 'yt-channel', it.channel));
+    const actions = el('div', 'yt-card-actions');
+    const dl = el('button', 'btn btn-secondary btn-sm');
+    dl.type = 'button';
+    dl.append(icon('download'), document.createTextNode('نزّل'));
+    dl.addEventListener('click', () => { ytDownload(it); dl.disabled = true; dl.lastChild.textContent = 'في التحميلات'; });
+    actions.append(dl);
     card.append(thumb, meta, actions);
     return card;
   }
 
   async function ytSearch(q) {
     const my = ++yt.token;
-    const box = $('#yt-results');
     const status = $('#yt-status');
     const grid = $('#yt-grid');
-    box.classList.remove('hidden');
+    $('#yt-results').classList.remove('hidden');
     grid.textContent = '';
     $('#yt-count').textContent = '';
-    status.textContent = 'بندوّر على «' + q + '»…';
+    status.textContent = `بندوّر على «${q}»…`;
     try {
       const r = await fetch('/api/yt/search?q=' + encodeURIComponent(q));
       const j = await r.json();
       if (my !== yt.token) return;
       if (!r.ok) throw new Error(j.error || 'fail');
-      if (!j.items.length) { status.textContent = 'مفيش فيديوهات طويلة للكلمة دي — جرّب كلمة تانية'; return; }
+      if (!j.items.length) { status.textContent = 'مفيش فيديوهات طويلة للكلمة دي. جرّب كلمة تانية'; return; }
       status.textContent = '';
-      $('#yt-count').textContent = '(' + j.items.length + ')';
+      $('#yt-count').textContent = String(j.items.length);
       j.items.forEach((it) => grid.appendChild(ytCard(it)));
     } catch (e) {
-      if (my === yt.token) status.textContent = 'البحث مشتغلش — اتأكد من النت وجرّب تاني';
+      console.warn('[ui] yt search', e);
+      if (my === yt.token) status.textContent = 'البحث ماشتغلش. اتأكد من النت وجرّب تاني';
     }
   }
 
-  function bindYt() {
-    $('#yt-close').addEventListener('click', ytClose);
-    $('#yt-player-close').addEventListener('click', ytClosePlayer);
-    $('#yt-player-modal').addEventListener('click', (e) => { if (e.target.id === 'yt-player-modal') ytClosePlayer(); });
-    $('#yt-player-dl').addEventListener('click', () => { if (yt.current) ytDownload(yt.current); });
-  }
-
-  // The one action of the whole screen.
-  function go() {
-    const text = (dom.mainInput.value || '').trim();
-    if (!text) {
-      dom.mainInput.focus();
-      return toast('الصق لينك فيديو أو اكتب كلمة بحث', 'warning');
-    }
-    if (!isValidUrl(text)) return (state.platform === 'youtube' && state.env.platform !== 'android') ? ytSearch(text) : openPopup(state.platform, { query: text });
-
-    // A link: its own site decides, not the open tab.
-    const key = detectPlatform(text) || state.platform;
-    if (isSinglePost(key, text)) {
-      startDownload(text, { platform: key, title: nameFor(key, text) });
-      dom.mainInput.value = '';
-      updateGoButton();
-      return;
-    }
-    // A profile / page / hashtag / anything else on the site → open it.
-    openPopup(key, { url: text });
-  }
-
-  // Keeps the button honest: it says «نزّل» only when pressing it downloads.
-  function updateGoButton() {
-    const text = (dom.mainInput.value || '').trim();
-    const link = isValidUrl(text);
-    const key = link ? (detectPlatform(text) || state.platform) : state.platform;
-    const willDownload = !text || (link && isSinglePost(key, text));
-    dom.goLabel.textContent = willDownload ? 'نزّل' : (!link && key === 'youtube' && state.env.platform !== 'android' ? 'ابحث' : 'افتح');
-    dom.goBtn.classList.toggle('is-download', willDownload);
-    dom.launchHint.textContent = !text ? ''
-      : willDownload ? `لينك فيديو من ${platformName(key)} — هينزّل على طول`
-        : link ? `هنفتح الصفحة دي في شباك ${platformName(key)} وعليها أزرار تحميل`
-          : (key === 'youtube' && state.env.platform !== 'android' ? 'هنبحث في يوتيوب ونعرضلك الفيديوهات الطويلة هنا' : `هنبحث في ${platformName(key)} — دوس على أي موقع تحت عشان تغيّره`);
-  }
-
-  /* ─── «بينزّل في» quick picker ────────────────────────────────────────────
-   * The base folder lives in Settings; this only chooses the sub-folder the
-   * next downloads land in. The last choice is remembered across restarts (a
-   * folder that has since been deleted is simply created again on download). */
-  const LAST_SUB_KEY = 'mediagrab_last_subfolder';
+  /* ─── Folder chip ─────────────────────────────────────────────────────────
+   * The base folder lives in Settings; the chip picks the sub-folder the next
+   * downloads land in, remembered across restarts. */
+  const cleanName = (s) => String(s || '').replace(/[\\/:*?"<>|]/g, '').trim();
+  const getCurrentSubfolder = () => (dom.subfolderInput.value || '').trim();
 
   function setSubfolder(name) {
     dom.subfolderInput.value = name;
@@ -522,35 +371,35 @@
     updateFolderUI();
   }
 
-  function popBtn(cls, label, onClick) {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = cls;
-    b.textContent = label;
-    b.addEventListener('click', onClick);
-    return b;
+  function updateFolderUI() {
+    const base = currentBase();
+    const baseName = base.split(/[\\/]/).filter(Boolean).pop() || 'التنزيلات';
+    const sub = getCurrentSubfolder();
+    dom.folderChipName.textContent = sub ? sub.split('/').pop() : baseName;
+    const sep = state.env.sep || '\\';
+    dom.folderChip.title = (sub ? base + sep + sub.split('/').join(sep) : base) + '  (Ctrl+L)';
+    const out = $('#output-dir-text');
+    if (out) out.textContent = base;
+    // The popups show the same base path in their own toolbar.
+    const api = window.electronAPI && window.electronAPI.embed;
+    if (api && api.setBaseDir) api.setBaseDir(base);
   }
 
   async function renderFolderList() {
     dom.folderList.textContent = '';
     let folders = [];
-    try {
-      folders = (await apiCall('/folders?base=' + encodeURIComponent(currentBase()), null, 'GET')).folders || [];
-    } catch (e) { console.warn('[ui] folders', e); }
+    try { folders = (await apiCall('/folders?base=' + encodeURIComponent(currentBase()), null, 'GET')).folders || []; } catch (e) { console.warn('[ui] folders', e); }
     const cur = getCurrentSubfolder();
-    if (!folders.length) {
-      const empty = document.createElement('div');
-      empty.className = 'pop-empty';
-      empty.textContent = 'لسه مفيش فولدرات — اكتب اسم فوق';
-      dom.folderList.appendChild(empty);
-    }
-    for (const f of folders) {
-      const row = popBtn('pop-item' + (f.name === cur ? ' current' : ''), '', () => { setSubfolder(f.name); toggleFolderPop(false); });
-      const n = document.createElement('span'); n.textContent = f.name;
-      const c = document.createElement('small'); c.textContent = `${f.count} فيديو`;
-      row.append(n, c);
+    const add = (name, label, count) => {
+      const row = el('button', 'pop-item' + (name === cur ? ' current' : ''));
+      row.type = 'button';
+      row.append(icon(name === cur ? 'check' : 'folder'), el('span', '', label));
+      if (count != null) row.appendChild(el('small', '', String(count)));
+      row.addEventListener('click', () => { setSubfolder(name); toggleFolderPop(false); });
       dom.folderList.appendChild(row);
-    }
+    };
+    add('', currentBase().split(/[\\/]/).filter(Boolean).pop() || 'الفولدر الأساسي', null);
+    for (const f of folders) add(f.name, f.name, f.count);
   }
 
   function toggleFolderPop(open) {
@@ -561,1310 +410,598 @@
     dom.subfolderInput.value = '';
     // A product name already typed in the box is offered, never forced.
     const text = (dom.mainInput.value || '').trim();
-    const suggest = text && !isValidUrl(text) && text.length < 60 ? text : '';
+    const suggest = text && !isValidUrl(text) && text.length < 60 ? cleanName(text) : '';
     dom.folderSuggest.classList.toggle('hidden', !suggest);
-    dom.folderSuggest.textContent = suggest ? `اقتراح: ${suggest}` : '';
+    dom.folderSuggest.textContent = '';
+    if (suggest) dom.folderSuggest.append(icon('folder-plus'), el('span', '', suggest));
     dom.folderSuggest.dataset.name = suggest;
     renderFolderList();
     dom.subfolderInput.focus();
   }
 
   function bindFolderPicker() {
-    try {
-      const last = localStorage.getItem(LAST_SUB_KEY);
-      if (last) dom.subfolderInput.value = last;
-    } catch (e) { console.warn('[ui] storage', e); }
-
+    try { dom.subfolderInput.value = localStorage.getItem(LAST_SUB_KEY) || ''; } catch (e) { console.warn('[ui] storage', e); }
     dom.folderChip.addEventListener('click', (e) => { e.stopPropagation(); toggleFolderPop(); });
     dom.folderPop.addEventListener('click', (e) => e.stopPropagation());
     document.addEventListener('click', () => toggleFolderPop(false));
     dom.subfolderInput.addEventListener('keydown', (e) => {
       if (e.key !== 'Enter') return;
       e.preventDefault();
-      const name = dom.subfolderInput.value.trim().replace(/[\\/:*?"<>|]/g, '');
+      const name = cleanName(dom.subfolderInput.value);
       if (!name) return;
       setSubfolder(name);
       toggleFolderPop(false);
     });
     dom.folderSuggest.addEventListener('click', () => {
-      const name = (dom.folderSuggest.dataset.name || '').replace(/[\\/:*?"<>|]/g, '').trim();
-      if (name) setSubfolder(name);
+      if (dom.folderSuggest.dataset.name) setSubfolder(dom.folderSuggest.dataset.name);
       toggleFolderPop(false);
     });
-    $('#folder-pick').addEventListener('click', async () => {
-      const api = window.electronAPI && window.electronAPI.dialog;
-      if (!api) return toast('اختيار المكان في تطبيق سطح المكتب بس', 'warning');
-      const r = await api.pickFolder(currentBase());
+    $('#folder-numbered').addEventListener('click', async () => {
+      try {
+        const r = await apiCall('/next-subfolder', { outputDir: currentBase(), prefix: '' });
+        if (r && r.name) setSubfolder(r.name);
+      } catch (e) { console.warn('[ui] next-subfolder', e); toast('معرفناش نرقّم، اكتب اسم بإيدك', 'warning'); }
       toggleFolderPop(false);
-      if (!r || !r.success) return;
-      state.settings.outputDir = r.path;
-      try { localStorage.setItem('mediagrab_settings', JSON.stringify(state.settings)); } catch (e) { console.warn('[ui] storage', e); }
-      applySettingsToForm();
-      setSubfolder('');
-      toast('هينزّل في: ' + r.path, 'success');
     });
+    $('#folder-pick').addEventListener('click', () => { toggleFolderPop(false); pickBaseFolder(); });
     $('#folder-open').addEventListener('click', () => {
       toggleFolderPop(false);
-      const dir = currentBase() + (state.env.sep || '\\') + getCurrentSubfolder();
-      if (window.electronAPI && window.electronAPI.shell) window.electronAPI.shell.openPath(dir).then((d) => { if (d && d.success === false) toast('الفولدر لسه مفيهوش تحميلات', 'info'); });
+      const sep = state.env.sep || '\\';
+      const sub = getCurrentSubfolder();
+      openDir(currentBase() + (sub ? sep + sub.split('/').join(sep) : ''));
     });
     document.addEventListener('keydown', (e) => {
-      if ((e.ctrlKey && e.key.toLowerCase() === 'l') || e.key === 'F2') { e.preventDefault(); toggleFolderPop(true); }
+      if ((e.ctrlKey && e.key.toLowerCase() === 'l') || e.key === 'F2') { e.preventDefault(); showView('home'); toggleFolderPop(true); }
       else if (e.key === 'Escape') toggleFolderPop(false);
     });
   }
 
-  // ─── Platforms ──────────────────────────────────────
-  // No tabs: a link finds its own platform. The badges open a site in its own
-  // window (with the box's text as the search, if any) and the last one used
-  // is where a bare word goes.
-  function selectPlatform(key) {
-    state.platform = key;
-    const p = PLATFORMS[key] || {};
-    $$('.badge').forEach((b) => b.classList.toggle('active', b.dataset.platform === key));
-    updateGoButton();
+  function openDir(dir) {
+    const sh = window.electronAPI && window.electronAPI.shell;
+    if (!sh) return;
+    sh.openPath(dir).then((d) => { if (d && d.success === false) toast('الفولدر لسه فاضي، هيتعمل أول ما ينزل فيه حاجة', 'info'); });
   }
 
-  function onBadge(key) {
-    selectPlatform(key);
-    const text = (dom.mainInput.value || '').trim();
-    if (!text) return openPopup(key);
-    openPopup(key, isValidUrl(text) ? { url: text } : { query: text });
+  async function pickBaseFolder() {
+    const api = window.electronAPI && window.electronAPI.dialog;
+    if (!api) return;
+    const r = await api.pickFolder(currentBase());
+    if (!r || !r.success) return;
+    state.settings.outputDir = r.path;
+    saveSettings();
+    setSubfolder('');
   }
 
-  // The Ad Library has its own filter panel instead of the launcher box.
-  function showAdLib(on, which) {
-    const tt = on && which === 'tiktok';
-    if (dom.launcher) dom.launcher.style.display = on ? 'none' : '';
-    if (dom.adlibSection) dom.adlibSection.style.display = on && !tt ? '' : 'none';
-    const ts = document.getElementById('ttads-section'); if (ts) ts.style.display = tt ? '' : 'none';
-    dom.adlibMenuBtn.classList.toggle('active', on && !tt);
-    document.getElementById('ttads-menu-btn')?.classList.toggle('active', tt);
-    dom.homeBtn.classList.toggle('active', !on);
-    for (const id of ['queue-section', 'yt-results']) document.getElementById(id).classList.toggle('off', on);
-    if (on) refreshFacebookLoginStatus();
+  // ─── Views ──────────────────────────────────────────
+  function showView(v) {
+    const ads = v === 'ads';
+    $('#launcher').classList.toggle('hidden', ads);
+    $('#adlib-section').classList.toggle('hidden', !ads);
+    for (const id of ['queue-section', 'yt-results']) $('#' + id).classList.toggle('off', ads);
+    segSet($('.top .seg'), (b) => b.id === (ads ? 'adlib-menu-btn' : 'home-btn'));
+    $$('.top .seg button').forEach((b) => b.setAttribute('aria-selected', String(b.classList.contains('on'))));
+    try { history.replaceState(null, '', ads ? '#ads' : '#'); } catch (e) { console.warn('[ui] history', e); }
+    (ads ? $('#ads-query') : dom.mainInput).focus();
   }
 
   /* ─── What the popups send back ───────────────────────────────────────────
-   * One channel for every platform: { platform, items:[{url,id,kind}], folder }.
-   * The folder is the one typed in the popup's own toolbar, so a search's
-   * videos land together. */
-
+   * One channel for every platform: { platform, items:[{url,id,kind}], folder }. */
   function bindEmbedDownloads() {
     const api = window.electronAPI && window.electronAPI.embed;
     if (api && api.onDownload) api.onDownload(onEmbedDownload);
-    // Ad Library creatives carry a direct media URL + the advertiser's name,
-    // so the server downloads them straight instead of through yt-dlp.
+    // Ad Library creatives carry a direct media URL + the advertiser's name.
     const fb = window.electronAPI && window.electronAPI.facebook;
     if (fb && fb.onAdLibDownload) fb.onAdLibDownload(onAdLibraryDownload);
-  }
-
-  function openProduct(p) {
-    if (!p || !(p.name || p.id)) return;
-    const folder = 'منتجات/' + [p.id, p.name].filter(Boolean).join(' ');
-    state.product = { id: p.id, name: p.name, image: p.image, folder };
-    setSubfolder(folder);
-    const box = document.getElementById('product-banner');
-    if (box) {
-      box.classList.remove('hidden');
-      const img = box.querySelector('img');
-      if (img) { img.src = p.image || ''; img.classList.toggle('hidden', !p.image); }
-      box.querySelector('.pb-name').textContent = [p.id, p.name].filter(Boolean).join(' · ');
-    }
-    toast('وضع المنتج: ' + (p.name || p.id) + ' — كل تنزيل هيروح فولدره (صور / فيديوهات)', 'success');
-  }
-
-  function closeProduct() {
-    state.product = null;
-    setSubfolder('');
-    const box = document.getElementById('product-banner');
-    if (box) box.classList.add('hidden');
-  }
-
-  function bindProduct() {
-    const api = window.electronAPI && window.electronAPI.product;
-    if (!api) return;
-    api.onOpen(openProduct);
-    api.pending().then(openProduct).catch(() => {});
-    const x = document.getElementById('product-close');
-    if (x) x.addEventListener('click', closeProduct);
-    const bi = document.getElementById('product-img');
-    if (bi) bi.addEventListener('click', () => {
-      if (!state.product) return;
-      if (state.product.image) window.open('https://lens.google.com/uploadbyurl?url=' + encodeURIComponent(state.product.image));
-      else toast('المنتج ده من غير صورة — الصق صورة من «بحث بصورة»', 'warning');
-    });
-    const bv = document.getElementById('product-vid');
-    if (bv) bv.addEventListener('click', () => state.product && openPopup('tiktok', { query: state.product.name }));
-    const o = document.getElementById('product-open');
-    if (o) o.addEventListener('click', () => {
-      if (!state.product) return;
-      const sep = state.env.sep || '\\';
-      const dir = currentBase() + sep + state.product.folder.split('/').join(sep);
-      window.electronAPI.shell.openPath(dir).then((d) => { if (d && d.success === false) toast('الفولدر لسه مفيهوش تحميلات', 'info'); });
-    });
   }
 
   function onEmbedDownload(data) {
     if (!data) return;
     const key = data.platform || state.platform;
-    const raw = Array.isArray(data.items) ? data.items
-      : Array.isArray(data.urls) ? data.urls.map((u) => ({ url: u }))
-        : data.url ? [{ url: data.url, kind: data.kind }] : [];
-    const items = raw.filter((it) => it && it.url).map((it) => ({
-      url: it.url,
-      kind: it.kind || null,
-      // A clean ASCII name from the post id — NOT the raw URL, which made
-      // unopenable filenames like "https___www...mp4".
-      title: it.id ? `${key}_${it.id}` : it.url,
-      platform: key,
-    }));
-    if (!items.length) return;
-    startBatchDownload(items, {
-      outputDir: currentBase(),
-      subfolder: (data.folder || '').trim(),
-      ignoreGlobalDedupe: true,
-    });
+    const raw = Array.isArray(data.items) ? data.items : Array.isArray(data.urls) ? data.urls.map((u) => ({ url: u })) : data.url ? [{ url: data.url, kind: data.kind }] : [];
+    const items = raw.filter((it) => it && it.url).map((it) => ({ url: it.url, kind: it.kind || null, title: it.id ? `${key}_${it.id}` : it.url, platform: key }));
+    if (items.length) startBatchDownload(items, { outputDir: currentBase(), subfolder: (data.folder || '').trim(), ignoreGlobalDedupe: true });
   }
 
   function onAdLibraryDownload(data) {
-    if (!data || !Array.isArray(data.items) || !data.items.length) return;
+    if (!data || !Array.isArray(data.items)) return;
     const items = data.items.filter((it) => it && it.downloadUrl).map((it) => ({
-      url: it.downloadUrl,
-      downloadUrl: it.downloadUrl,
-      kind: it.kind || 'image',
-      title: it.title || ('fb_ad_' + (it.id || '')),
-      author: (it.advertiser || '').trim() || 'fb-ads',
-      platform: 'facebook-ad',
+      url: it.downloadUrl, downloadUrl: it.downloadUrl, kind: it.kind || 'image',
+      title: it.title || ('fb_ad_' + (it.id || '')), author: (it.advertiser || '').trim() || 'fb-ads', platform: 'facebook-ad',
     }));
-    if (items.length) {
-      startBatchDownload(items, {
-        outputDir: currentBase(),
-        subfolder: (data.folder || '').trim(),
-        ignoreGlobalDedupe: true,
-      });
-    }
+    if (items.length) startBatchDownload(items, { outputDir: currentBase(), subfolder: (data.folder || '').trim(), ignoreGlobalDedupe: true });
   }
 
-  // ─── Destination folder ─────────────────────────────
-  function getCurrentSubfolder() {
-    return (dom.subfolderInput && dom.subfolderInput.value || '').trim();
+  // ─── Product mode ───────────────────────────────────
+  function openProduct(p) {
+    if (!p || !(p.name || p.id)) return;
+    const folder = 'منتجات/' + [p.id, p.name].filter(Boolean).join(' ');
+    state.product = { id: p.id, name: p.name, image: p.image, folder };
+    setSubfolder(folder);
+    const box = $('#product-banner');
+    box.classList.remove('hidden');
+    const img = box.querySelector('img');
+    img.src = p.image || '';
+    img.classList.toggle('hidden', !p.image);
+    box.querySelector('.pb-name').textContent = [p.id, p.name].filter(Boolean).join(' · ');
+    $('#product-img').classList.toggle('hidden', !p.image);
+    showView('home');
+  }
+  function closeProduct() { state.product = null; setSubfolder(''); $('#product-banner').classList.add('hidden'); }
+  function bindProduct() {
+    const api = window.electronAPI && window.electronAPI.product;
+    if (!api) return;
+    api.onOpen(openProduct);
+    api.pending().then(openProduct).catch((e) => console.warn('[ui] product', e));
+    $('#product-close').addEventListener('click', closeProduct);
+    $('#product-img').addEventListener('click', () => { if (state.product && state.product.image) window.open('https://lens.google.com/uploadbyurl?url=' + encodeURIComponent(state.product.image)); });
+    $('#product-vid').addEventListener('click', () => state.product && openPopup('tiktok', { query: state.product.name }));
+    $('#product-open').addEventListener('click', () => {
+      if (!state.product) return;
+      const sep = state.env.sep || '\\';
+      openDir(currentBase() + sep + state.product.folder.split('/').join(sep));
+    });
   }
 
-  function updateFolderUI() {
-    if (!dom.folderPath) return;
-    if (dom.folderChipName) {
-      const baseName = (state.settings.outputDir || state.env.defaultOutputDir || '').split(/[\\/]/).filter(Boolean).pop() || 'التنزيلات';
-      dom.folderChipName.textContent = getCurrentSubfolder() || baseName;
-    }
-    const base = state.settings.outputDir || state.env.defaultOutputDir || '';
-    const sub = getCurrentSubfolder();
-    const sep = state.env.sep || '\\';
-    dom.folderPath.textContent = sub ? `${base}${sep}${sub}${sep}` : `${base}${sep}`;
-    // The popups show the same base path in their own toolbar.
-    const api = window.electronAPI && window.electronAPI.embed;
-    if (api && api.setBaseDir) api.setBaseDir(currentBase());
+  // ─── Batch tracking ─────────────────────────────────
+  const inBatch = (id) => !!(state.activeBatch && state.activeBatch.ids.has(id));
+  function onTaskFinished(id, kind) {
+    const b = state.activeBatch;
+    if (!b || !b.ids.has(id)) return;
+    b.finished++;
+    if (kind === 'error') b.errors++;
+    if (b.finished < b.total) return;
+    state.activeBatch = null;
+    const ok = b.total - b.errors;
+    if (b.errors) toast(`نزل ${ok} من ${b.total}، و${b.errors} ماتنزّلوش`, 'warning', 9000, [{ label: 'جرّبهم تاني', onClick: retryFailed }]);
+    else toast(`نزلوا الـ ${b.total}`, 'success', 5000);
+    notifyUser(b.errors ? `نزل ${ok} من ${b.total}` : `نزلوا الـ ${b.total}`);
   }
-
-  // ─── Batch tracking + browser notifications ─────────
-  function onTaskFinished(id, kind /* completed | error | skipped */) {
-    const batch = state.activeBatch;
-    if (!batch || !batch.ids.has(id)) return;
-    batch.finished++;
-    if (kind === 'error') batch.errors++;
-    if (kind === 'skipped') batch.skipped++;
-    if (batch.finished >= batch.total) {
-      const ok = batch.total - batch.errors;
-      const title = batch.errors === 0
-        ? `اكتملت ${ok} تحميلات`
-        : `اكتمل ${ok}/${batch.total} (فشل ${batch.errors})`;
-      if (batch.errors > 0) toast(`فشل ${batch.errors} من ${batch.total} — دوس «إعادة المحاولة» جنب كل واحد في الطابور`, 'error', 15000);
-      const body = batch.skipped > 0 ? `(${batch.skipped} متخطّى)` : '';
-      notifyUser(title, body);
-      state.activeBatch = null;
-    }
-  }
-
-  function notifyUser(title, body) {
-    if (!state.settings.notifyOnComplete) return;
-    if (!('Notification' in window)) return;
+  function notifyUser(title) {
+    if (!('Notification' in window) || document.hasFocus()) return;
     if (Notification.permission === 'granted') {
-      try { new Notification(title, { body, icon: '/favicon.ico' }); } catch {}
-    } else if (Notification.permission !== 'denied') {
-      Notification.requestPermission().then((p) => {
-        if (p === 'granted') { try { new Notification(title, { body }); } catch {} }
-      });
-    }
+      try { new Notification(title, { icon: '/icon.png' }); } catch (e) { console.warn('[ui] notify', e); }
+    } else if (Notification.permission !== 'denied') Notification.requestPermission();
   }
 
-
-  // ─── Interrupted-queue restoration ──────────────────
   async function checkInterrupted() {
     try {
-      const r = await fetch('/api/interrupted');
-      const data = await r.json();
-      const list = data.interrupted || [];
+      const list = (await (await fetch('/api/interrupted')).json()).interrupted || [];
       if (!list.length) return;
-      const yes = confirm(`فيه ${list.length} تحميل لم يكتمل من الجلسة السابقة. تحب أكمّلهم الآن؟`);
-      if (yes) {
-        startBatchDownload(list.map((t) => ({
-          id: undefined,
-          url: t.url,
-          title: t.title,
-          downloadUrl: t.downloadUrl,
-          hdDownloadUrl: t.hdDownloadUrl,
-          author: t.author,
-          platform: t.platform,
-        })));
-      }
+      const yes = await ask({ title: `فيه ${list.length} تحميل ماكملش المرة اللي فاتت`, text: 'تكمّلهم دلوقتي؟', yes: 'كمّلهم', no: 'سيبهم' });
+      if (yes) startBatchDownload(list.map((t) => ({ url: t.url, title: t.title, downloadUrl: t.downloadUrl, hdDownloadUrl: t.hdDownloadUrl, author: t.author, platform: t.platform })));
       await fetch('/api/interrupted', { method: 'DELETE' });
-    } catch { /* ignore */ }
+    } catch (e) { console.warn('[ui] interrupted', e); }
   }
 
+  // ─── The list ───────────────────────────────────────
+  const STATUS = { queued: 'مستني دوره', downloading: '', completed: 'اتنزّل', error: 'ماتنزّلش', cancelled: 'اتلغى' };
+  const rowOf = (id) => dom.queueList.querySelector(`[data-queue-id="${cssEscape(id)}"]`);
 
-  // ─── Queue ──────────────────────────────────────────
   function addQueueItem(item) {
+    const yid = !item.thumbnail && item.url && item.url.match(PLATFORMS.youtube.id);
+    if (yid && PLATFORMS.youtube.site.test(item.url)) item.thumbnail = `https://i.ytimg.com/vi/${yid[1]}/mqdefault.jpg`;
     state.queue.set(item.id, item);
-    renderQueueItem(item);
+    renderRow(item);
     updateQueueCount();
   }
 
-  function renderQueueItem(item) {
-    dom.queueEmpty.classList.add('hidden');
-    let el = dom.queueList.querySelector(`[data-queue-id="${cssEscape(item.id)}"]`);
-    if (el) { updateQueueItemDOM(el, item); return; }
-
-    el = document.createElement('div');
-    el.className = `queue-item ${item.status}`;
-    el.dataset.queueId = item.id;
-    el.innerHTML = `
-      <div class="queue-item-thumb">
-        ${item.thumbnail ? `<img src="${escapeHtml(item.thumbnail)}" referrerpolicy="no-referrer" alt="">` : ''}
-      </div>
-      <div class="queue-item-info">
-        <div class="queue-item-title" title="${escapeHtml(item.title)}">${escapeHtml(item.title)}</div>
-        <div class="queue-item-progress">
-          <div class="progress-bar">
-            <div class="progress-fill" style="width: ${item.progress || 0}%"></div>
-          </div>
-          <span class="progress-text">${item.progress || 0}%</span>
-        </div>
-      </div>
-      <div class="queue-item-status ${item.status}">${statusLabel(item.status)}</div>
-      <div class="queue-item-actions">
-        <button class="icon-btn queue-open-btn" title="فتح الملف" style="display:none">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
-        </button>
-        <button class="icon-btn queue-folder-btn" title="فتح المجلد" style="display:none">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
-        </button>
-        <button class="icon-btn queue-retry-btn" title="إعادة المحاولة" style="display:none">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
-        </button>
-        <button class="icon-btn queue-cancel-btn" title="إلغاء">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-        </button>
-      </div>
-    `;
-    el.querySelector('.queue-cancel-btn').addEventListener('click', () => cancelDownload(item.id));
-    el.querySelector('.queue-retry-btn').addEventListener('click', () => retryDownload(item.id));
-    el.querySelector('.queue-open-btn').addEventListener('click', () => {
-      const cur = state.queue.get(item.id);
-      openDownloadedFile(cur?.filePath);
-    });
-    el.querySelector('.queue-folder-btn').addEventListener('click', () => {
-      const cur = state.queue.get(item.id);
-      openDownloadedFolder(cur?.filePath);
-    });
-
-    // Right-click on queue item → delete from disk
-    el.addEventListener('contextmenu', (e) => {
-      e.preventDefault();
-      const cur = state.queue.get(item.id);
-      if (!cur?.filePath) return toast('الملف مش موجود', 'warning');
-      if (!confirm(`حذف الملف من الجهاز؟\n${cur.filePath}`)) return;
-      fetch('/api/file', {
-        method: 'DELETE',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ filePath: cur.filePath }),
-      }).then((r) => r.json()).then((d) => {
-        if (d.success) {
-          toast('اتمسح', 'success');
-          el.remove();
-          state.queue.delete(item.id);
-        } else {
-          toast('مقدرناش نمسحه', 'error');
-        }
-      });
-    });
-
-    if (dom.queueList.children.length > 1) {
-      dom.queueList.insertBefore(el, dom.queueList.children[1] || null);
-    } else {
-      dom.queueList.appendChild(el);
+  function renderRow(item) {
+    let row = rowOf(item.id);
+    if (!row) {
+      row = el('div', 'row');
+      row.dataset.queueId = item.id;
+      const wrap = el('div', 'thumb-wrap');
+      const th = el('div', 'thumb');
+      wrap.append(th);
+      const ok = el('span', 'ok-badge'); ok.appendChild(icon('check'));
+      wrap.appendChild(ok);
+      const main = el('div', 'row-main');
+      const meta = el('div', 'row-meta');
+      meta.append(el('span', 'st'), el('span', 'dot', '·'), el('span', 'x'));
+      main.append(el('div', 'row-title'), meta);
+      const bar = el('div', 'bar'); bar.appendChild(el('i'));
+      row.append(wrap, main, el('div', 'row-act'), bar);
+      row.addEventListener('dblclick', () => { const c = state.queue.get(item.id); if (c && c.filePath) openDownloadedFile(c.filePath); });
+      dom.queueList.insertBefore(row, dom.queueEmpty.nextSibling);
     }
+    paintRow(row, item);
+  }
+
+  function paintThumb(th, item) {
+    if (item.thumbnail) {
+      if (!th.querySelector('img')) { th.textContent = ''; const img = el('img'); img.alt = ''; img.referrerPolicy = 'no-referrer'; img.src = item.thumbnail; th.appendChild(img); }
+      return;
+    }
+    const want = PLATFORMS[item.platform] ? item.platform : item.platform === 'facebook-ad' ? 'megaphone' : 'link';
+    if (th.dataset.ic !== want) { th.textContent = ''; th.appendChild(icon(want)); th.dataset.ic = want; }
+  }
+
+  function paintRow(row, item) {
+    row.className = 'row ' + item.status;
+    paintThumb(row.querySelector('.thumb'), item);
+    const t = row.querySelector('.row-title');
+    if (t.textContent !== item.title) { t.textContent = item.title; t.title = item.title; }
+    const pct = Math.round(item.progress || 0);
+    const st = item.status === 'downloading' ? (pct || item.speed ? `${pct}%` : 'بيبدأ…') : STATUS[item.status] || item.status;
+    let x = '';
+    if (item.status === 'downloading') x = [item.speed, item.eta ? fmtEta(item.eta) : ''].filter(Boolean).join(' · ');
+    else if (item.status === 'completed') x = item.note || '';
+    else if (item.status === 'error') x = shortError(item.error);
+    row.querySelector('.st').textContent = st;
+    row.querySelector('.x').textContent = x;
+    row.querySelector('.dot').classList.toggle('hidden', !x);
+    row.querySelector('.row-meta').title = item.status === 'error' ? String(item.error || '') : '';
+    row.querySelector('.bar i').style.width = pct + '%';
+    const act = row.querySelector('.row-act');
+    if (act.dataset.for === item.status + !!item.filePath) return;
+    act.dataset.for = item.status + !!item.filePath;
+    act.textContent = '';
+    const id = item.id;
+    if (item.status === 'queued' || item.status === 'downloading') act.append(iconBtn('x', 'وقّف', () => cancelDownload(id)));
+    if (item.status === 'completed' && item.filePath) {
+      act.append(iconBtn('play', 'شغّل', () => openDownloadedFile(state.queue.get(id).filePath)),
+        iconBtn('folder-open', 'وريني مكانه', () => openDownloadedFolder(state.queue.get(id).filePath)),
+        iconBtn('trash', 'امسحه من الجهاز', () => deleteFile(id), 'danger'));
+    }
+    if (item.status === 'error' || item.status === 'cancelled') act.append(iconBtn('retry', 'جرّب تاني', () => retryDownload(id)), iconBtn('x', 'شيله من القايمة', () => removeRow(id)));
+  }
+
+  // yt-dlp errors are long English traces; the row shows the gist, the tooltip the rest.
+  function shortError(e) {
+    const s = String(e || '');
+    if (/private|login|sign in|cookies/i.test(s)) return 'محتاج تسجيل دخول';
+    if (/not available|unavailable|removed|404/i.test(s)) return 'الفيديو مش متاح';
+    if (/network|timed? ?out|ENOTFOUND|ECONN/i.test(s)) return 'النت فصل';
+    if (/unsupported url/i.test(s)) return 'لينك مش مدعوم';
+    if (/cannot write|permission|EACCES|EPERM/i.test(s)) return 'الفولدر ده مقفول، اختار غيره';
+    if (/no space|ENOSPC/i.test(s)) return 'المساحة خلصت';
+    return '';
+  }
+  function fmtEta(eta) {
+    if (typeof eta === 'number') return formatDuration(eta) || '';
+    return String(eta).replace(/^ETA\s*/i, '');
   }
 
   function updateQueueItem(id, updates) {
     const item = state.queue.get(id);
     if (!item) return;
-    // A pasted link starts the row off labelled with the URL itself; the
-    // first event that carries the real title replaces it.
-    if (updates.title && /^https?:\/\//i.test(item.title || '')) item.title = updates.title;
-    Object.assign(item, Object.assign({}, updates, { title: item.title }));
-    const el = dom.queueList.querySelector(`[data-queue-id="${cssEscape(id)}"]`);
-    if (el) updateQueueItemDOM(el, item);
+    // A pasted link labels its row with the URL; the first real title replaces it.
+    const title = updates.title && isPlaceholder(item.title) ? updates.title : item.title;
+    Object.assign(item, updates, { title });
+    const row = rowOf(id);
+    if (row) paintRow(row, item);
     updateQueueCount();
   }
 
-  function updateQueueItemDOM(el, item) {
-    el.className = `queue-item ${item.status}`;
-    const titleEl = el.querySelector('.queue-item-title');
-    if (titleEl && titleEl.textContent !== item.title) {
-      titleEl.textContent = item.title;
-      titleEl.title = item.title;
-    }
-    const progressFill = el.querySelector('.progress-fill');
-    const progressText = el.querySelector('.progress-text');
-    const statusEl = el.querySelector('.queue-item-status');
+  // Rows start labelled with the URL or a <platform>_<id> name until the real title arrives.
+  const isPlaceholder = (t) => !t || /^https?:\/\//i.test(t) || /^[a-z-]+_[\w-]+$/i.test(t);
 
-    const pct = Math.round(item.progress || 0);
-    if (progressFill) progressFill.style.width = `${pct}%`;
-    if (progressText) {
-      let txt = `${pct}%`;
-      if (item.status === 'downloading' && item.speed) txt += ` ${item.speed}`;
-      if (item.status === 'downloading' && item.eta) txt += ` · ETA ${item.eta}`;
-      progressText.textContent = txt;
-    }
-    if (statusEl) {
-      statusEl.className = `queue-item-status ${item.status}`;
-      statusEl.textContent = statusLabel(item.status);
-    }
-    const cancelBtn = el.querySelector('.queue-cancel-btn');
-    if (cancelBtn) {
-      const terminal = ['completed', 'error', 'cancelled'].includes(item.status);
-      cancelBtn.style.display = terminal ? 'none' : '';
-    }
-    const retryBtn = el.querySelector('.queue-retry-btn');
-    if (retryBtn) {
-      const failed = ['error', 'cancelled'].includes(item.status);
-      retryBtn.style.display = failed ? '' : 'none';
-    }
-    const openBtn = el.querySelector('.queue-open-btn');
-    const folderBtn = el.querySelector('.queue-folder-btn');
-    const isCompleted = item.status === 'completed' && item.filePath;
-    if (openBtn) openBtn.style.display = isCompleted ? '' : 'none';
-    if (folderBtn) folderBtn.style.display = isCompleted ? '' : 'none';
+  function removeRow(id) {
+    state.queue.delete(id);
+    const r = rowOf(id);
+    if (r) r.remove();
+    updateQueueCount();
+  }
+
+  async function deleteFile(id) {
+    const cur = state.queue.get(id);
+    if (!cur || !cur.filePath) return;
+    const yes = await ask({ title: 'تمسح الملف من الجهاز؟', text: cur.filePath, yes: 'امسحه', no: 'لأ', danger: true });
+    if (!yes) return;
+    try {
+      const d = await (await fetch('/api/file', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ filePath: cur.filePath }) })).json();
+      if (!d.success) throw new Error('delete failed');
+      removeRow(id);
+      toast('اتمسح', 'success', 2500);
+    } catch (e) { console.warn('[ui] delete', e); toast('معرفناش نمسحه', 'error'); }
   }
 
   function retryDownload(id) {
     const item = state.queue.get(id);
-    if (!item || !item.url) return toast('مقدرناش نعيد المحاولة — الصق اللينك تاني', 'warning');
-    const el = dom.queueList.querySelector(`[data-queue-id="${cssEscape(id)}"]`);
-    if (el) el.remove();
-    state.queue.delete(id);
-    if (item.batchOpts) {
-      return startBatchDownloadRaw([{ url: item.url, title: item.title, platform: item.platform, kind: item.kind }], item.batchOpts);
-    }
-    startDownload(item.url, {
-      title: item.title, url: item.url,
-      thumbnail: item.thumbnail,
-      downloadUrl: item.downloadUrl, hdDownloadUrl: item.hdDownloadUrl,
-    });
+    if (!item || !item.url) return toast('الصق اللينك تاني', 'warning');
+    removeRow(id);
+    if (item.batchOpts) return startBatchRaw([{ url: item.url, title: item.title, platform: item.platform, kind: item.kind }], item.batchOpts);
+    startDownload(item.url, { title: item.title, platform: item.platform, thumbnail: item.thumbnail, downloadUrl: item.downloadUrl, hdDownloadUrl: item.hdDownloadUrl });
   }
+  function retryFailed() { [...state.queue.values()].filter((q) => q.status === 'error').forEach((q) => retryDownload(q.id)); }
 
   function updateQueueCount() {
-    const active = [...state.queue.values()].filter(
-      (q) => q.status === 'downloading' || q.status === 'queued'
-    ).length;
-    dom.queueCount.textContent = active > 0 ? `${active} نشط` : '';
-    if (dom.stopAllBtn) dom.stopAllBtn.classList.toggle('hidden', active === 0);
-    const hasItems = dom.queueList.querySelectorAll('.queue-item').length > 0;
-    dom.queueEmpty.classList.toggle('hidden', hasItems);
+    const all = [...state.queue.values()];
+    const active = all.filter((q) => q.status === 'downloading' || q.status === 'queued').length;
+    const done = all.length - active;
+    dom.queueCount.textContent = active ? String(active) : '';
+    dom.queueCount.title = active ? `${active} شغّال` : '';
+    dom.stopAllBtn.classList.toggle('hidden', active < 2);
+    dom.clearBtn.classList.toggle('hidden', done === 0);
+    dom.queueEmpty.classList.toggle('hidden', all.length > 0);
+    dom.page.classList.toggle('has-items', all.length > 0);
   }
 
-  async function clearCompletedDownloads() {
-    const toRemove = [];
-    state.queue.forEach((item, id) => {
-      if (['completed', 'error', 'cancelled'].includes(item.status)) toRemove.push(id);
-    });
-    toRemove.forEach((id) => {
-      state.queue.delete(id);
-      const el = dom.queueList.querySelector(`[data-queue-id="${cssEscape(id)}"]`);
-      if (el) {
-        el.style.transition = 'opacity 0.3s, transform 0.3s';
-        el.style.opacity = '0';
-        el.style.transform = 'translateX(40px)';
-        setTimeout(() => el.remove(), 300);
-      }
-    });
-    setTimeout(updateQueueCount, 350);
-    // Also clear server-side history
-    try { await apiCall('/downloads', null, 'DELETE'); } catch { /* ignore */ }
+  async function clearFinished() {
+    for (const [id, it] of state.queue) if (!['downloading', 'queued'].includes(it.status)) removeRow(id);
+    try { await apiCall('/downloads', null, 'DELETE'); } catch (e) { console.warn('[ui] clear', e); }
   }
 
-  function statusLabel(status) {
-    const labels = {
-      queued: 'في الانتظار',
-      downloading: 'يحمّل',
-      completed: 'تم',
-      error: 'ماكملش',
-      cancelled: 'أُلغي',
-    };
-    return labels[status] || status;
+  async function stopAll() {
+    const n = [...state.queue.values()].filter((q) => q.status === 'downloading' || q.status === 'queued').length;
+    if (!n || !(await ask({ title: `توقّف الـ ${n} تحميل؟`, yes: 'وقّفهم', no: 'لأ', danger: true }))) return;
+    try { await apiCall('/cancel-all', null, 'POST'); } catch (e) { toast('معرفناش نوقّفهم', 'error'); }
   }
 
-
-  // ─── Instagram in-app login (Electron-only) ─────────
-  async function refreshInstagramLoginStatus() {
-    if (!window.electronAPI?.instagram) return;
-    const statusEl = document.getElementById('ig-login-status');
-    const loginBtn = document.getElementById('ig-login-btn');
-    const logoutBtn = document.getElementById('ig-logout-btn');
-    if (!statusEl) return;
-    try {
-      const { loggedIn, cookiesFile } = await window.electronAPI.instagram.status();
-      if (loggedIn) {
-        statusEl.textContent = 'مسجّل ✓';
-        if (loginBtn) loginBtn.textContent = 'سجّل من جديد';
-        if (logoutBtn) logoutBtn.style.display = '';
-      } else if (cookiesFile) {
-        statusEl.textContent = 'مسجّل ✓';
-        if (loginBtn) loginBtn.textContent = 'سجّل دخول';
-        if (logoutBtn) logoutBtn.style.display = '';
-      } else {
-        statusEl.textContent = 'مش مسجّل';
-        if (loginBtn) loginBtn.textContent = 'سجّل دخول';
-        if (logoutBtn) logoutBtn.style.display = 'none';
-      }
-    } catch (e) { /* ignore */ }
+  function openDownloadedFile(p) {
+    const sh = window.electronAPI && window.electronAPI.shell;
+    if (!p || !sh) return;
+    sh.openPath(p).then((d) => { if (!d || !d.success) toast('الملف مش موجود مكانه', 'error'); }).catch(() => toast('الملف مش موجود مكانه', 'error'));
+  }
+  function openDownloadedFolder(p) {
+    const sh = window.electronAPI && window.electronAPI.shell;
+    if (!p || !sh) return;
+    sh.showItemInFolder(p).then((d) => { if (!d || !d.success) toast('الفولدر مش موجود', 'error'); }).catch(() => toast('الفولدر مش موجود', 'error'));
   }
 
-
-  // ─── yt-dlp settings section (Electron-only) ────
-  async function refreshYtdlpSection() {
-    if (!window.electronAPI?.ytdlp) return;
-    document.getElementById('ytdlp-section').style.display = '';
-    try {
-      const r = await window.electronAPI.ytdlp.check();
-      const cur = document.getElementById('ytdlp-current');
-      const latest = document.getElementById('ytdlp-latest');
-      const updBtn = document.getElementById('ytdlp-update-btn');
-      if (cur) cur.textContent = r.current || '—';
-      if (latest) latest.textContent = r.latest || '—';
-      if (updBtn) updBtn.style.display = r.updateAvailable ? '' : 'none';
-    } catch (e) { /* ignore */ }
-  }
-
-  function bindYtdlpButtons() {
-    if (!window.electronAPI) return;
-
-    const checkBtn = document.getElementById('ytdlp-check-btn');
-    if (checkBtn) {
-      checkBtn.addEventListener('click', async () => {
-        checkBtn.disabled = true;
-        checkBtn.textContent = 'جاري الفحص...';
-        await refreshYtdlpSection();
-        checkBtn.disabled = false;
-        checkBtn.textContent = 'فحص';
-      });
-    }
-
-    const updBtn = document.getElementById('ytdlp-update-btn');
-    if (updBtn) {
-      updBtn.addEventListener('click', async () => {
-        updBtn.disabled = true;
-        updBtn.textContent = 'جاري التحديث...';
-        const r = await window.electronAPI.ytdlp.update();
-        if (r.success) {
-          toast(`تم التحديث إلى ${r.version}`, 'success');
-          refreshYtdlpSection();
-        } else {
-          toast(r.message || 'فشل التحديث', 'error');
-        }
-        updBtn.disabled = false;
-        updBtn.textContent = 'تحديث yt-dlp';
-      });
-    }
-  }
-
-  // ── App auto-update UI ──────────────────────────────────────────────────
-  // Reflects whatever state the main process reports into the Settings section
-  // and the big top banner. Called both on a live push and when opening Settings.
-  function applyAppUpdateState(s) {
-    if (!s) return;
-    const curEl = document.getElementById('appupdate-current');
-    const statusEl = document.getElementById('appupdate-status');
-    const installBtn = document.getElementById('appupdate-install-btn');
-    if (curEl && s.current) curEl.textContent = 'v' + s.current;
-    const labels = {
-      idle: '—',
-      checking: 'جاري الفحص...',
-      uptodate: 'أنت على آخر نسخة',
-      available: 'في تحديث جديد — بينزّل...',
-      downloading: `بينزّل التحديث... ${s.progress || 0}%`,
-      downloaded: `تحديث جاهز (v${s.version || ''}) — أعد التشغيل عشان يتثبّت`,
-      // 'manual' = نسخة الماك: التحديث مش بيتثبّت لوحده، بيفتح صفحة التحميل.
-      manual: `في نسخة أحدث (v${s.version || ''}) — نزّلها من صفحة الإصدارات`,
-      error: 'تعذّر الفحص — جرّب تاني',
-    };
-    if (statusEl) statusEl.textContent = labels[s.status] || '—';
-    const ready = s.status === 'downloaded' || s.status === 'manual';
-    if (installBtn) {
-      installBtn.style.display = ready ? '' : 'none';
-      installBtn.textContent = s.status === 'manual' ? 'افتح صفحة التحميل' : 'أعد التشغيل وثبّت';
-    }
-    const banner = document.getElementById('appupdate-banner');
-    if (banner) banner.style.display = ready ? 'flex' : 'none';
-    const bannerBtn = document.getElementById('appupdate-banner-btn');
-    if (bannerBtn && s.status === 'manual') bannerBtn.textContent = 'افتح صفحة التحميل';
-  }
-
-  async function refreshAppUpdateSection() {
-    if (!window.electronAPI?.app?.updateState) return;
-    const section = document.getElementById('appupdate-section');
-    if (section) section.style.display = '';
-    try { applyAppUpdateState(await window.electronAPI.app.updateState()); } catch (e) { /* ignore */ }
-  }
-
-  function bindAppUpdateButtons() {
-    if (!window.electronAPI?.app) return;
-    // Live status pushed from the main process (download progress, ready, etc.).
-    if (window.electronAPI.app.onUpdateStatus) {
-      window.electronAPI.app.onUpdateStatus((s) => applyAppUpdateState(s));
-    }
-    const checkBtn = document.getElementById('appupdate-check-btn');
-    if (checkBtn) {
-      checkBtn.addEventListener('click', async () => {
-        checkBtn.disabled = true; checkBtn.textContent = 'جاري الفحص...';
-        try {
-          const r = await window.electronAPI.app.checkForUpdate();
-          if (r && r.supported === false) toast('التحديث التلقائي مش متاح في النسخة دي', 'info');
-          else if (r && r.error) toast('تعذّر الفحص — اتأكد من النت', 'error');
-          else if (r && r.manual && r.latest && r.latest !== r.current) toast(`في نسخة أحدث v${r.latest} — نزّلها من صفحة الإصدارات`, 'success');
-          else if (r && r.latest && r.latest !== r.current) toast(`في تحديث جديد v${r.latest} — بينزّل دلوقتي`, 'success');
-          else toast('أنت على آخر نسخة', 'success');
-        } catch (e) { toast('تعذّر الفحص — اتأكد من النت', 'error'); }
-        checkBtn.disabled = false; checkBtn.textContent = 'فحص التحديثات';
-      });
-    }
-    const installBtn = document.getElementById('appupdate-install-btn');
-    if (installBtn) installBtn.addEventListener('click', () => window.electronAPI.app.installUpdate());
-    const bannerBtn = document.getElementById('appupdate-banner-btn');
-    if (bannerBtn) bannerBtn.addEventListener('click', () => window.electronAPI.app.installUpdate());
-    const bannerLater = document.getElementById('appupdate-banner-later');
-    if (bannerLater) bannerLater.addEventListener('click', () => {
-      const b = document.getElementById('appupdate-banner'); if (b) b.style.display = 'none';
-    });
-    // On open: if an update already downloaded silently before the window loaded,
-    // show the banner right away so the user notices "في تحديث" أول ما يفتح.
-    if (window.electronAPI.app.updateState) {
-      window.electronAPI.app.updateState().then(applyAppUpdateState).catch(() => {});
-    }
-  }
-
-  async function refreshFacebookLoginStatus() {
-    if (!window.electronAPI?.facebook) return;
-    const statusEl = document.getElementById('fb-login-status');
-    const loginBtn = document.getElementById('fb-login-btn');
-    const logoutBtn = document.getElementById('fb-logout-btn');
-    if (!statusEl) return;
-    try {
-      const { loggedIn, cookiesFile } = await window.electronAPI.facebook.status();
-      if (loggedIn) {
-        statusEl.textContent = 'مسجّل ✓';
-        if (loginBtn) loginBtn.textContent = 'سجّل من جديد';
-        if (logoutBtn) logoutBtn.style.display = '';
-      } else if (cookiesFile) {
-        statusEl.textContent = 'مسجّل ✓';
-        if (loginBtn) loginBtn.textContent = 'سجّل دخول';
-        if (logoutBtn) logoutBtn.style.display = '';
-      } else {
-        statusEl.textContent = 'مش مسجّل';
-        if (loginBtn) loginBtn.textContent = 'سجّل دخول';
-        if (logoutBtn) logoutBtn.style.display = 'none';
-      }
-    } catch (e) { /* ignore */ }
-  }
-
-  function bindFacebookLoginButtons() {
-    const loginBtn = document.getElementById('fb-login-btn');
-    const logoutBtn = document.getElementById('fb-logout-btn');
-    if (loginBtn) {
-      loginBtn.addEventListener('click', async () => {
-        if (!window.electronAPI?.facebook) return;
-        loginBtn.disabled = true;
-        loginBtn.textContent = 'جاري الفتح...';
-        try {
-          const res = await window.electronAPI.facebook.login();
-          if (res?.success) toast('تمام، سجّلت دخول', 'success');
-          else toast('الدخول ما اتسجّلش', 'warning');
-        } catch (e) {
-          toast('مقدرناش نفتح نافذة الدخول', 'error');
-        } finally {
-          loginBtn.disabled = false;
-          refreshFacebookLoginStatus();
-        }
-      });
-    }
-    if (logoutBtn) {
-      logoutBtn.addEventListener('click', async () => {
-        if (!window.electronAPI?.facebook) return;
-        if (!confirm('تسجيل خروج Facebook؟')) return;
-        await window.electronAPI.facebook.logout();
-        toast('خرجت من الحساب', 'info');
-        refreshFacebookLoginStatus();
-      });
-    }
-  }
-
-  // ─── Batch download (paste many links → one folder) ──────────────────
-  // Whatever the server reports as its own download folder. This used to be
-  // a hard-coded personal path, which is simply wrong on anyone else machine
-  // (and not even a valid absolute path off Windows). A user who wants a
-  // different folder sets it in Settings and it is remembered.
-  function batchDefaultDir() {
-    return state.env.defaultOutputDir || '';
-  }
-
-  function parseBatchLinks(text) {
-    return (text || '').split(/[\s,;\n]+/).map((s) => s.trim()).filter(isValidUrl);
-  }
-
-  function bindBatchModal() {
-    const modal = document.getElementById('batch-modal');
-    const openBtn = document.getElementById('batch-btn');
-    const closeBtn = document.getElementById('batch-close');
-    const linksEl = document.getElementById('batch-links');
-    const folderEl = document.getElementById('batch-folder');
-    const subfolderEl = document.getElementById('batch-subfolder');
-    const countHint = document.getElementById('batch-count-hint');
-    const pasteBtn = document.getElementById('batch-paste');
-    const dlBtn = document.getElementById('batch-download');
-    if (!modal || !openBtn) return;
-
-    const updateCount = () => {
-      const n = parseBatchLinks(linksEl?.value).length;
-      if (countHint) countHint.textContent = `${n} رابط صالح`;
-    };
-    const close = () => modal.classList.add('hidden');
-    const open = () => {
-      if (folderEl && !folderEl.value.trim()) {
-        let last = '';
-        try { last = localStorage.getItem('mediagrab_batch_dir') || ''; } catch {}
-        folderEl.value = last || batchDefaultDir();
-      }
-      updateCount();
-      modal.classList.remove('hidden');
-      linksEl?.focus();
-    };
-
-    openBtn.addEventListener('click', open);
-    if (closeBtn) closeBtn.addEventListener('click', close);
-    modal.addEventListener('click', (e) => { if (e.target === modal) close(); });
-    if (linksEl) linksEl.addEventListener('input', updateCount);
-
-    if (pasteBtn) pasteBtn.addEventListener('click', async () => {
-      try {
-        const text = await navigator.clipboard.readText();
-        if (text && linksEl) {
-          linksEl.value = (linksEl.value.trim() ? linksEl.value.trim() + '\n' : '') + text.trim();
-          updateCount();
-        }
-      } catch {
-        toast('مقدرناش نقرا الحافظة. الصق يدوي بـ Ctrl+V', 'warning');
-      }
-    });
-
-    if (dlBtn) dlBtn.addEventListener('click', async () => {
-      const urls = parseBatchLinks(linksEl?.value);
-      if (!urls.length) return toast('مفيش روابط صالحة. الصق روابط الأول', 'warning');
-      const dir = (folderEl?.value || '').trim() || batchDefaultDir();
-      try { localStorage.setItem('mediagrab_batch_dir', dir); } catch {}
-
-      // Subfolder: use the typed product name, or auto-number (1, 2, 3…) when blank.
-      let sub = (subfolderEl?.value || '').trim();
-      if (!sub) {
-        try {
-          const r = await apiCall('/next-subfolder', { outputDir: dir, prefix: '' });
-          sub = r?.name || '';
-        } catch (e) {
-          toast('مقدرناش نرقّم الفولدر — اكتب اسمه بإيدك', 'warning');
-        }
-      }
-
-      const items = urls.map((u) => ({ id: undefined, url: u, title: u, platform: detectPlatform(u) || state.platform }));
-      toast(`تحميل ${urls.length} رابط في ${sub ? dir + (state.env.sep || '\\') + sub : dir}`, 'info');
-      startBatchDownload(items, { outputDir: dir, subfolder: sub });
-      close();
-      if (subfolderEl) subfolderEl.value = '';
-    });
-  }
-
-
-  function bindInstagramLoginButtons() {
-    const loginBtn = document.getElementById('ig-login-btn');
-    const logoutBtn = document.getElementById('ig-logout-btn');
-    if (loginBtn) {
-      loginBtn.addEventListener('click', async () => {
-        if (!window.electronAPI?.instagram) return;
-        loginBtn.disabled = true;
-        loginBtn.textContent = 'جاري الفتح...';
-        try {
-          const res = await window.electronAPI.instagram.login();
-          if (res?.success) {
-            toast('تمام، سجّلت دخول', 'success');
-          } else {
-            toast('الدخول ما اتسجّلش', 'warning');
-          }
-        } catch (e) {
-          toast('مقدرناش نفتح نافذة الدخول', 'error');
-        } finally {
-          loginBtn.disabled = false;
-          refreshInstagramLoginStatus();
-        }
-      });
-    }
-    if (logoutBtn) {
-      logoutBtn.addEventListener('click', async () => {
-        if (!window.electronAPI?.instagram) return;
-        if (!confirm('تسجيل خروج Instagram؟')) return;
-        await window.electronAPI.instagram.logout();
-        toast('خرجت من الحساب', 'info');
-        refreshInstagramLoginStatus();
-      });
-    }
-  }
-
-
-  // ─── UI helpers ─────────────────────────────────────
-  function showLoading(show) { dom.loading.classList.toggle('hidden', !show); }
-
-  function toast(message, type = 'info', duration = 4000, actions = []) {
-    const el = document.createElement('div');
-    el.className = `toast ${type}`;
-    const icons = { success: 'check', error: 'x', warning: 'alert', info: 'info' };
-
-    const main = document.createElement('div');
-    main.className = 'toast-main';
-    main.innerHTML = `<span class="toast-icon"><svg class="i" aria-hidden="true"><use href="#i-${icons[type] || icons.info}"/></svg></span><span class="toast-msg">${escapeHtml(message)}</span>`;
-    el.appendChild(main);
-
-    if (actions && actions.length) {
-      const actionsEl = document.createElement('div');
-      actionsEl.className = 'toast-actions';
-      for (const a of actions) {
-        const btn = document.createElement('button');
-        btn.className = 'toast-action';
-        btn.textContent = a.label;
-        btn.addEventListener('click', (e) => {
-          e.stopPropagation();
-          try { a.onClick(); } catch (err) { console.error(err); }
-          // Don't auto-dismiss — user might want both buttons.
-        });
-        actionsEl.appendChild(btn);
-      }
-      el.appendChild(actionsEl);
-    }
-
-    dom.toastContainer.appendChild(el);
-    setTimeout(() => {
-      el.classList.add('toast-out');
-      setTimeout(() => el.remove(), 300);
-    }, duration);
-  }
-
-  // Open file — prefer Electron's shell.openPath (Unicode-safe). Falls back
-  // to the legacy server endpoint if running outside Electron.
-  function openDownloadedFile(filePath) {
-    if (!filePath) return toast('مش لاقيين الملف', 'warning');
-    if (window.electronAPI?.shell) {
-      window.electronAPI.shell.openPath(filePath).then((d) => {
-        if (!d?.success) toast('مقدرناش نفتح الملف', 'error');
-      }).catch(() => toast('مقدرناش نفتح الملف', 'error'));
-      return;
-    }
-    fetch('/api/open-file', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ filePath }),
-    }).then((r) => r.json()).then((d) => {
-      if (!d.success) toast('مقدرناش نفتح الملف', 'error');
-    }).catch(() => toast('مقدرناش نفتح الملف', 'error'));
-  }
-
-  function openDownloadedFolder(filePath) {
-    if (!filePath) return toast('مش لاقيين الملف', 'warning');
-    if (window.electronAPI?.shell) {
-      window.electronAPI.shell.showItemInFolder(filePath).then((d) => {
-        if (!d?.success) toast('مقدرناش نفتح الفولدر', 'error');
-      }).catch(() => toast('مقدرناش نفتح الفولدر', 'error'));
-      return;
-    }
-    fetch('/api/open-folder', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ filePath }),
-    }).then((r) => r.json()).then((d) => {
-      if (!d.success) toast('مقدرناش نفتح الفولدر', 'error');
-    }).catch(() => toast('مقدرناش نفتح الفولدر', 'error'));
-  }
-
-
-  // ─── Settings ──────────────────────────────────────
+  // ─── Settings: every change applies at once ─────────
   function loadSettings() {
-    try {
-      const saved = localStorage.getItem('mediagrab_settings');
-      if (saved) Object.assign(state.settings, JSON.parse(saved));
-    } catch { /* ignore */ }
-    Object.assign(state.settings, FIXED_SETTINGS);
-    applySettingsToForm();
-  }
-
-  // Everything the screen no longer shows keeps these fixed values.
-  const FIXED_SETTINGS = {
-    concurrent: 3, filenameTemplate: '{title}', autoDetect: true, autoDownload: false,
-    skipExisting: true, organizeByAuthor: false, notifyOnComplete: true,
-    speedLimitKBps: 0, downloadSubs: false, cookiesFile: '', customArgs: '',
-  };
-  const QUALITIES = ['best', '720', '480'];
-
-  function saveSettings() {
-    state.settings.outputDir = $('#output-dir').value.trim();
-    state.settings.quality = $('#video-quality').value;
-    Object.assign(state.settings, FIXED_SETTINGS);
-    try { localStorage.setItem('mediagrab_settings', JSON.stringify(state.settings)); } catch (e) { console.warn('[ui] storage', e); }
-    dom.settingsModal.classList.add('hidden');
-    toast('تم حفظ الإعدادات', 'success');
-  }
-
-  function resetSettings() {
-    state.settings = Object.assign({ outputDir: '', quality: 'best' }, FIXED_SETTINGS);
-    applySettingsToForm();
-    toast('رجّعنا الإعدادات زي أول مرة', 'info');
-  }
-
-  function applySettingsToForm() {
+    try { Object.assign(state.settings, JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}')); } catch (e) { console.warn('[ui] settings', e); }
     if (!QUALITIES.includes(state.settings.quality)) state.settings.quality = 'best';
-    $('#output-dir').value = state.settings.outputDir || '';
-    $('#output-dir').placeholder = currentBase();
-    $('#video-quality').value = state.settings.quality;
+  }
+  function saveSettings() {
+    try { localStorage.setItem(SETTINGS_KEY, JSON.stringify({ outputDir: state.settings.outputDir, quality: state.settings.quality })); } catch (e) { console.warn('[ui] storage', e); }
+    updateFolderUI();
+    segSet($('#quality-seg'), (b) => b.dataset.q === state.settings.quality);
   }
 
-  function pickDefaultFolder() {
-    const api = window.electronAPI && window.electronAPI.dialog;
-    if (!api) return toast('اختيار المكان في تطبيق سطح المكتب بس', 'warning');
-    api.pickFolder(currentBase()).then((r) => {
-      if (!r || !r.success) return;
-      $('#output-dir').value = r.path;
+  async function refreshLogin(site) {
+    const api = window.electronAPI && window.electronAPI[site];
+    const pre = site === 'instagram' ? 'ig' : 'fb';
+    if (!api) return;
+    try {
+      const { loggedIn, cookiesFile } = await api.status();
+      const on = !!(loggedIn || cookiesFile);
+      const s = $(`#${pre}-login-status`);
+      s.textContent = on ? 'متسجّل' : 'مش متسجّل';
+      s.classList.toggle('on', on);
+      $(`#${pre}-login-btn`).textContent = on ? 'سجّل تاني' : 'سجّل دخول';
+      $(`#${pre}-logout-btn`).classList.toggle('hidden', !on);
+    } catch (e) { console.warn('[ui] login status', e); }
+  }
+
+  function bindLogin(site, label) {
+    const api = () => window.electronAPI && window.electronAPI[site];
+    const pre = site === 'instagram' ? 'ig' : 'fb';
+    const btn = $(`#${pre}-login-btn`);
+    btn.addEventListener('click', async () => {
+      if (!api()) return;
+      btn.disabled = true;
+      try {
+        const r = await api().login();
+        toast(r && r.success ? `اتسجّلت في ${label}` : 'الدخول ماكملش', r && r.success ? 'success' : 'warning');
+      } catch (e) { console.warn('[ui] login', e); toast('شباك الدخول مافتحش', 'error'); }
+      btn.disabled = false;
+      refreshLogin(site);
+    });
+    $(`#${pre}-logout-btn`).addEventListener('click', async () => {
+      if (!api() || !(await ask({ title: `تخرج من ${label}؟`, text: 'هتحتاج تسجّل تاني عشان تنزّل الحاجات اللي محتاجة دخول.', yes: 'اخرج', no: 'لأ' }))) return;
+      await api().logout();
+      refreshLogin(site);
     });
   }
 
-  // ─── Theme: light by default, dark optional, remembered ──
+  function applyUpdateState(s) {
+    if (!s) return;
+    if (s.current) $('#appupdate-current').textContent = 'MediaGrab ' + s.current;
+    const L = {
+      checking: '· بيدوّر…', uptodate: '· آخر نسخة', available: '· بينزّل نسخة جديدة', downloading: `· بينزّل التحديث ${s.progress || 0}%`,
+      downloaded: '· التحديث جاهز', manual: `· فيه نسخة ${s.version || ''}`, error: '· التحديث مش متاح دلوقتي',
+    };
+    $('#appupdate-status').textContent = L[s.status] || '';
+    const ready = s.status === 'downloaded' || s.status === 'manual';
+    $('#appupdate-banner').classList.toggle('hidden', !ready || applyUpdateState.later);
+    if (s.status === 'manual') $('#appupdate-banner-btn').textContent = 'نزّلها';
+    if (s.version) $('#appupdate-banner-text').textContent = `نسخة ${s.version} من MediaGrab جاهزة`;
+  }
+
+  function bindUpdates() {
+    const app = window.electronAPI && window.electronAPI.app;
+    if (!app) return;
+    if (app.onUpdateStatus) app.onUpdateStatus(applyUpdateState);
+    if (app.updateState) app.updateState().then(applyUpdateState).catch((e) => console.warn('[ui] update', e));
+    if (app.version) app.version().then((v) => { if (v) $('#appupdate-current').textContent = 'MediaGrab ' + v; }).catch(() => {});
+    $('#appupdate-check-btn').addEventListener('click', async () => {
+      $('#appupdate-status').textContent = '· بيدوّر…';
+      try {
+        const r = await app.checkForUpdate();
+        if (r && r.supported === false) $('#appupdate-status').textContent = '· التحديث التلقائي مش في النسخة دي';
+        else if (r && r.error) $('#appupdate-status').textContent = '· مفيش نت';
+        else if (r && r.latest && r.latest !== r.current) $('#appupdate-status').textContent = `· فيه ${r.latest}`;
+        else $('#appupdate-status').textContent = '· آخر نسخة';
+      } catch (e) { console.warn('[ui] update', e); $('#appupdate-status').textContent = '· مفيش نت'; }
+    });
+    $('#appupdate-banner-btn').addEventListener('click', () => app.installUpdate());
+    $('#appupdate-banner-later').addEventListener('click', () => { applyUpdateState.later = true; $('#appupdate-banner').classList.add('hidden'); });
+  }
+
+  function openSettings() {
+    saveSettings();
+    refreshLogin('instagram');
+    refreshLogin('facebook');
+    dom.settingsModal.classList.remove('hidden');
+    $('#settings-close').focus();
+  }
+
+  // ─── Theme ──────────────────────────────────────────
   function applyTheme(t) {
     document.documentElement.setAttribute('data-theme', t);
     try { localStorage.setItem('mg-look2', t); } catch (e) { console.warn('[ui] storage', e); }
     const dark = t === 'dark';
-    const label = $('#theme-label');
-    if (label) label.textContent = dark ? 'الوضع الفاتح' : 'الوضع الداكن';
-    const use = document.querySelector('#theme-btn use');
-    if (use) use.setAttribute('href', dark ? '#i-sun' : '#i-moon');
+    const b = $('#theme-btn');
+    b.title = dark ? 'الوضع الفاتح' : 'الوضع الداكن';
+    b.setAttribute('aria-label', b.title);
+    b.querySelector('use').setAttribute('href', dark ? '#i-sun' : '#i-moon');
   }
 
-  function bindTheme() {
-    applyTheme(document.documentElement.getAttribute('data-theme') || 'light');
-    $('#theme-btn').addEventListener('click', () => {
-      applyTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
-    });
-  }
-
-
-  // ─── Events ─────────────────────────────────────────
-  function initEvents() {
-    $$('.badge').forEach((b) => b.addEventListener('click', () => onBadge(b.dataset.platform)));
-    bindYt();
-
-    dom.homeBtn.addEventListener('click', () => showAdLib(false));
-    dom.adlibMenuBtn.addEventListener('click', () => showAdLib(true));
-    document.getElementById('ttads-menu-btn')?.addEventListener('click', () => showAdLib(true, 'tiktok'));
-    {
-      const src = document.getElementById('adlib-country'), dst = document.getElementById('ttads-country');
-      if (src && dst) { dst.innerHTML = src.innerHTML; dst.value = 'EG'; enhanceSelect(dst); }
-      document.querySelectorAll('#ttads-section select').forEach(enhanceSelect);
-      document.getElementById('ttads-open-btn')?.addEventListener('click', () => {
-        const api = window.electronAPI?.facebook;
-        if (!api || !api.openTikTokAds) { toast('المكتبة متاحة في تطبيق سطح المكتب بس', 'warning'); return; }
-        const base = (state.settings.outputDir || '').trim() || batchDefaultDir();
-        const g = (id) => document.getElementById(id)?.value || '';
-        api.openTikTokAds({ query: g('ttads-query').trim(), country: dst.value || 'EG', period: g('ttads-period'), objective: g('ttads-objective'), like: g('ttads-like'), sort: g('ttads-sort'), lang: g('ttads-lang'), base });
-        toast('فتحنا مكتبة إعلانات تيك توك — دوس «تحميل» على أي إعلان', 'info', 5000);
-      });
-    }
-
-    bindFolderPicker();
-    bindTheme();
-    $('#output-dir-pick').addEventListener('click', pickDefaultFolder);
-
-    dom.goBtn.addEventListener('click', go);
-    dom.mainInput.addEventListener('input', updateGoButton);
-    dom.mainInput.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') { e.preventDefault(); go(); }
-    });
-
-    if (dom.subfolderInput) {
-      dom.subfolderInput.addEventListener('input', updateFolderUI);
-    }
-
-    if (dom.stopAllBtn) {
-      dom.stopAllBtn.addEventListener('click', async () => {
-        const active = [...state.queue.values()].filter((q) => q.status === 'downloading' || q.status === 'queued');
-        if (!active.length) return toast('مفيش تحميلات شغّالة', 'info');
-        if (!confirm(`توقف ${active.length} تحميل شغّال؟`)) return;
-        try {
-          const r = await apiCall('/cancel-all', null, 'POST');
-          toast(`وقّفنا ${r.cancelled || 0} تحميل`, 'warning');
-        } catch (err) {
-          toast('مقدرناش نوقف التحميلات', 'error');
-        }
-      });
-    }
-
-    if (dom.clearCompletedBtn) {
-      dom.clearCompletedBtn.addEventListener('click', clearCompletedDownloads);
-    }
-
-    // ── Settings ──
-    dom.settingsBtn.addEventListener('click', () => {
-      applySettingsToForm();
-      refreshYtdlpSection();
-      refreshAppUpdateSection();
-      refreshInstagramLoginStatus();
-      refreshFacebookLoginStatus();
-      dom.settingsModal.classList.remove('hidden');
-    });
-    dom.settingsClose.addEventListener('click', () => dom.settingsModal.classList.add('hidden'));
-    dom.settingsSave.addEventListener('click', () => { saveSettings(); updateFolderUI(); });
-    dom.settingsReset.addEventListener('click', resetSettings);
-    dom.settingsModal.addEventListener('click', (e) => {
-      if (e.target === dom.settingsModal) dom.settingsModal.classList.add('hidden');
-    });
-
-    bindReverseImageSearch();
-
-    document.addEventListener('keydown', (e) => {
-      if (e.key !== 'Escape') return;
-      for (const m of $$('.modal-overlay')) m.classList.add('hidden');
-    });
-  }
-
-  /* ─── Reverse image search ────────────────────────────────────────────────
-   * Paste a product screenshot → Google Lens opens in the real browser, where
-   * the product's English name can be read and searched back here. */
-  // One step: drop, paste, pick or link a picture → Chrome opens on the results.
-  function bindReverseImageSearch() {
+  /* ─── Image search ────────────────────────────────────────────────────────
+   * Drop, paste, pick or link a picture → Google Lens opens in Chrome. */
+  function bindImageSearch() {
     const modal = $('#lens-modal');
     const fileInput = $('#lens-file');
+    const drop = $('#lens-drop');
     const close = () => modal.classList.add('hidden');
 
     // Phone photos are huge: Lens only needs about 1200px.
     async function shrink(blob) {
       const bmp = await createImageBitmap(blob);
       const k = Math.min(1, 1200 / Math.max(bmp.width, bmp.height));
-      const c = document.createElement('canvas');
+      const c = el('canvas');
       c.width = Math.round(bmp.width * k);
       c.height = Math.round(bmp.height * k);
-      const ctx = c.getContext('2d');
-      ctx.fillStyle = '#fff';
-      ctx.fillRect(0, 0, c.width, c.height);
-      ctx.drawImage(bmp, 0, 0, c.width, c.height);
-      return new Promise((resolve) => c.toBlob(resolve, 'image/jpeg', 0.9));
+      const g = c.getContext('2d');
+      g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+      g.drawImage(bmp, 0, 0, c.width, c.height);
+      return new Promise((res) => c.toBlob(res, 'image/jpeg', 0.9));
     }
-
     async function search(blob) {
       const api = window.electronAPI && window.electronAPI.image;
-      if (!api) return toast('البحث بالصورة في تطبيق سطح المكتب بس', 'warning');
+      if (!api) return;
       try {
         const jpg = await shrink(blob);
         const r = await api.reverseSearch(new Uint8Array(await jpg.arrayBuffer()), jpg.type);
-        if (!r || !r.success) return toast('مقدرناش نفتح البحث — جرّب تاني', 'error');
+        if (!r || !r.success) return toast('البحث مافتحش، جرّب تاني', 'error');
         close();
-        toast('النتايج بتفتح في كروم', 'success');
-      } catch (e) {
-        console.warn('[ui] lens', e);
-        toast('الملف ده مش صورة نقدر نقراها', 'error');
-      }
+        toast('النتايج بتفتح في كروم', 'success', 3000);
+      } catch (e) { console.warn('[ui] lens', e); toast('ده مش ملف صورة', 'error'); }
     }
-
     function searchLink(link) {
-      const url = link.trim();
+      const url = String(link || '').trim();
       if (!/^https?:\/\//i.test(url)) return toast('الصق لينك صورة يبدأ بـ https', 'warning');
       window.open('https://lens.google.com/uploadbyurl?url=' + encodeURIComponent(url));
       $('#lens-url').value = '';
       close();
     }
-
     const imageIn = (list) => [...(list || [])].find((x) => x.type && x.type.startsWith('image/'));
 
     document.addEventListener('paste', (e) => {
       const item = imageIn(e.clipboardData && e.clipboardData.items);
-      if (!item) return; // normal text paste goes through untouched
+      if (item) { e.preventDefault(); return search(item.getAsFile()); }
+      // Ctrl+V anywhere on the page lands in the box.
+      const tag = (document.activeElement && document.activeElement.tagName) || '';
+      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+      const text = e.clipboardData && e.clipboardData.getData('text');
+      if (!text || !$('#launcher') || $('#launcher').classList.contains('hidden')) return;
       e.preventDefault();
-      search(item.getAsFile());
+      dom.mainInput.focus();
+      pasteIntoBox(text);
     });
-    document.addEventListener('dragover', (e) => e.preventDefault());
+    document.addEventListener('dragover', (e) => { e.preventDefault(); drop.classList.add('over'); });
+    document.addEventListener('dragleave', () => drop.classList.remove('over'));
     document.addEventListener('drop', (e) => {
       e.preventDefault();
+      drop.classList.remove('over');
       const file = imageIn(e.dataTransfer.files);
       if (file) return search(file);
-      const link = e.dataTransfer.getData('text/uri-list');
-      if (link && !modal.classList.contains('hidden')) searchLink(link);
+      const link = e.dataTransfer.getData('text/uri-list') || e.dataTransfer.getData('text');
+      if (!link) return;
+      if (!modal.classList.contains('hidden')) return searchLink(link);
+      pasteIntoBox(link);
     });
-
-    dom.imgSearchBtn.addEventListener('click', () => modal.classList.remove('hidden'));
+    $('#img-search-btn').addEventListener('click', () => { modal.classList.remove('hidden'); drop.focus(); });
     $('#lens-close').addEventListener('click', close);
     modal.addEventListener('click', (e) => { if (e.target === modal) close(); });
-    $('#lens-drop').addEventListener('click', () => fileInput.click());
-    fileInput.addEventListener('change', () => {
-      if (fileInput.files[0]) search(fileInput.files[0]);
-      fileInput.value = '';
-    });
+    drop.addEventListener('click', () => fileInput.click());
+    fileInput.addEventListener('change', () => { if (fileInput.files[0]) search(fileInput.files[0]); fileInput.value = ''; });
     $('#lens-go').addEventListener('click', () => searchLink($('#lens-url').value));
     $('#lens-url').addEventListener('keydown', (e) => { if (e.key === 'Enter') searchLink(e.target.value); });
   }
 
+  // Several links pasted at once stay several links (an input drops newlines).
+  function pasteIntoBox(text) {
+    const links = linksIn(text);
+    dom.mainInput.value = links.length > 1 ? links.join('  ') : String(text).trim();
+    updateGoButton();
+  }
+
+  // ─── Events ─────────────────────────────────────────
+  function initEvents() {
+    $$('.site').forEach((b) => b.addEventListener('click', () => onSite(b.dataset.platform)));
+    seg($('.top .seg'), (b) => showView(b.id === 'adlib-menu-btn' ? 'ads' : 'home'));
+    dom.goBtn.addEventListener('click', go);
+    dom.mainInput.addEventListener('input', updateGoButton);
+    dom.mainInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); go(); } });
+    dom.mainInput.addEventListener('paste', (e) => {
+      const text = e.clipboardData && e.clipboardData.getData('text');
+      if (text && linksIn(text).length > 1) { e.preventDefault(); e.stopPropagation(); pasteIntoBox(text); }
+    });
+    dom.stopAllBtn.addEventListener('click', stopAll);
+    dom.clearBtn.addEventListener('click', clearFinished);
+
+    $('#yt-close').addEventListener('click', ytClose);
+    $('#yt-player-close').addEventListener('click', ytClosePlayer);
+    $('#yt-player-modal').addEventListener('click', (e) => { if (e.target.id === 'yt-player-modal') ytClosePlayer(); });
+    $('#yt-player-dl').addEventListener('click', () => { if (yt.current) { ytDownload(yt.current); ytClosePlayer(); } });
+
+    $('#settings-btn').addEventListener('click', openSettings);
+    $('#settings-close').addEventListener('click', () => dom.settingsModal.classList.add('hidden'));
+    dom.settingsModal.addEventListener('click', (e) => { if (e.target === dom.settingsModal) dom.settingsModal.classList.add('hidden'); });
+    seg($('#quality-seg'), (b) => { state.settings.quality = b.dataset.q; saveSettings(); });
+    $('#output-dir-pick').addEventListener('click', pickBaseFolder);
+    bindLogin('instagram', 'إنستجرام');
+    bindLogin('facebook', 'فيسبوك');
+
+    applyTheme(document.documentElement.getAttribute('data-theme') || 'light');
+    $('#theme-btn').addEventListener('click', () => applyTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark'));
+
+    bindImageSearch();
+    bindFolderPicker();
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape' || !$('#ask-modal').classList.contains('hidden')) return;
+      if (!$('#yt-player-modal').classList.contains('hidden')) ytClosePlayer();
+      for (const m of $$('.modal-overlay')) m.classList.add('hidden');
+    });
+    window.addEventListener('scroll', () => $('#top').classList.toggle('scrolled', window.scrollY > 4), { passive: true });
+  }
+
   // ─── Utils ──────────────────────────────────────────
-  function generateId() {
-    return 'dl_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
+  const generateId = () => 'dl_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
+  const cssEscape = (s) => String(s).replace(/["\\]/g, '\\$&');
+  const truncate = (s, n) => { s = String(s || ''); return s.length > n ? s.substring(0, n - 1) + '…' : s; };
+  function formatDuration(sec) {
+    if (!sec || sec <= 0) return '';
+    sec = Math.round(sec);
+    const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+    const p = (n) => String(n).padStart(2, '0');
+    return h > 0 ? `${h}:${p(m)}:${p(s)}` : `${m}:${p(s)}`;
   }
 
-  function escapeHtml(str) {
-    if (!str) return '';
-    const div = document.createElement('div');
-    div.textContent = String(str);
-    return div.innerHTML;
-  }
-
-  function escapeAttr(str) {
-    return String(str || '').replace(/[^a-z0-9_-]/gi, '');
-  }
-
-  function cssEscape(s) {
-    return String(s).replace(/["\\]/g, '\\$&');
-  }
-
-  function truncate(s, n) {
-    s = String(s || '');
-    return s.length > n ? s.substring(0, n - 1) + '…' : s;
-  }
-
-  function formatDuration(seconds) {
-    if (!seconds || seconds <= 0) return '';
-    seconds = Math.round(seconds);
-    const h = Math.floor(seconds / 3600);
-    const m = Math.floor((seconds % 3600) / 60);
-    const s = seconds % 60;
-    if (h > 0) return `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
-    return `${m}:${String(s).padStart(2, '0')}`;
-  }
-
-  function formatNumber(num) {
-    if (!num) return '0';
-    num = parseInt(num, 10);
-    if (num >= 1_000_000) return (num / 1_000_000).toFixed(1).replace(/\.0$/, '') + 'M';
-    if (num >= 1_000) return (num / 1_000).toFixed(1).replace(/\.0$/, '') + 'K';
-    return num.toLocaleString();
-  }
-
-
-  // الدولة بتحدد لغة الإعلانات الافتراضية + الكلمات الجاهزة + مثال البحث.
-  const AD_AR = ['اطلب دلوقتي','شحن مجاني','الدفع عند الاستلام','لفترة محدودة','وفّرها','الكمية محدودة','خصم النهاردة','اطلبها الآن','توصيل لكل المحافظات','بسعر الجملة','أصلي ومضمون','عرض اليومين دول','مصحف','كتب إسلامية','ألعاب أطفال','أدوات منزلية','أدوات مطبخ','أحذية','شنط','مجات','بوسترات','تيشيرتات'];
-  const AD_GULF = ['اطلب الآن','توصيل مجاني','الدفع عند الاستلام','عرض لفترة محدودة','خصم خاص','الكمية محدودة','ضمان أصلي','توصيل لكل المدن','وفّر الآن','عروض اليوم الوطني','مصحف','كتب إسلامية','ألعاب أطفال','أدوات منزلية','أدوات مطبخ','أحذية','شنط','مجات','بوسترات','تيشيرتات'];
-  const AD_EN = ['Shop now','Free shipping','Limited time','50% off','Order now','Buy 1 get 1','Sale ends today','Best seller','Cash on delivery','New arrival','Limited stock','Free returns','Quran','Islamic books','Kids toys','Kitchen organizer','Shoes','Bags','Mugs','Posters','T-shirts'];
-  const AD_FR = ['Achetez maintenant','Livraison gratuite','Offre limitée','-50%','Commandez','Meilleure vente','Paiement à la livraison','Nouveauté','Stock limité','Soldes'];
-  const AD_DE = ['Jetzt kaufen','Kostenloser Versand','Nur für kurze Zeit','50% Rabatt','Jetzt bestellen','Bestseller','Neuheit','Begrenzte Menge','Sale'];
-  const AD_ES = ['Compra ahora','Envío gratis','Tiempo limitado','50% de descuento','Pide ya','Más vendido','Pago contra reembolso','Novedad','Stock limitado','Rebajas'];
-  const AD_PROFILES = {
-    EG: { lang: 'ar', chips: AD_AR, ph: 'مثال: مصحف · لعبة أطفال · منظم مطبخ' },
-    MA: { lang: 'fr', chips: AD_FR, ph: 'ex. Coran · jouets enfants · organisateur cuisine' },
-    SA: { lang: 'ar', chips: AD_GULF, ph: 'مثال: مصحف · لعبة أطفال · منظم مطبخ' },
-    AE: { lang: 'ar', chips: AD_GULF, ph: 'مثال: مصحف · لعبة أطفال · منظم مطبخ' },
-    KW: { lang: 'ar', chips: AD_GULF, ph: 'مثال: مصحف · لعبة أطفال · منظم مطبخ' },
-    QA: { lang: 'ar', chips: AD_GULF, ph: 'مثال: مصحف · لعبة أطفال · منظم مطبخ' },
-    US: { lang: 'en', chips: AD_EN, ph: 'e.g. Quran · kids toy · kitchen organizer' },
-    GB: { lang: 'en', chips: AD_EN, ph: 'e.g. Quran · kids toy · kitchen organizer' },
-    CA: { lang: 'en', chips: AD_EN, ph: 'e.g. Quran · kids toy · kitchen organizer' },
-    AU: { lang: 'en', chips: AD_EN, ph: 'e.g. Quran · kids toy · kitchen organizer' },
-    FR: { lang: 'fr', chips: AD_FR, ph: 'ex. Achetez maintenant — ou laissez vide et ouvrez une page concurrente' },
-    DE: { lang: 'de', chips: AD_DE, ph: 'z. B. Jetzt kaufen — oder leer lassen und eine Konkurrenzseite öffnen' },
-    ES: { lang: 'es', chips: AD_ES, ph: 'p. ej. Compra ahora — o déjalo vacío y abre una página de la competencia' },
-    ALL: { lang: '', chips: AD_AR.slice(0, 6).concat(AD_EN.slice(0, 6)), ph: 'مثال: مصحف · لعبة أطفال · منظم مطبخ' },
-  };
-
-  // مكوّن واحد للتبويبين: which = 'adlib' | 'ttads' — كل تبويب بدولته ولغته وكلماته.
-  const TT_LANG = { ar: 'Arabic', en: 'English' };
-  function applyAdCountry(country, which) {
-    const prof = AD_PROFILES[country] || AD_PROFILES.ALL;
-    const id = which || 'adlib';
-    if (id === 'adlib') {
-      const lang = document.getElementById('adlib-lang');
-      if (lang) { lang.value = prof.lang; lang.dispatchEvent(new Event('mgs-sync')); }
-    } else {
-      const tl = document.getElementById('ttads-lang');
-      if (tl) { tl.value = TT_LANG[prof.lang] || ''; tl.dispatchEvent(new Event('mgs-sync')); }
-    }
-    const q = document.getElementById(id + '-query');
-    if (q) q.placeholder = prof.ph;
-    fillChips(id + '-chips', prof.chips);
-  }
-
-  // مكوّن واحد لشرايح الكلمات الجاهزة — بيخدم تبويب فيسبوك وتبويب تيك توك.
-  function fillChips(id, list) {
-    const box = document.getElementById(id);
-    if (!box) return;
-    box.textContent = '';
-    list.forEach((t) => {
-      const b = document.createElement('button');
-      b.type = 'button'; b.className = 'adlib-chip'; b.textContent = t;
-      if (!/[؀-ۿ]/.test(t)) b.dir = 'ltr';
-      box.appendChild(b);
-    });
-  }
-  function bindChips(id, inputId) {
-    const box = document.getElementById(id), q = document.getElementById(inputId);
-    if (!box || !q) return;
-    box.addEventListener('click', (e) => {
-      const c = e.target.closest('.adlib-chip');
-      if (!c) return;
-      q.value = c.textContent.trim();
-      q.focus();
-    });
-  }
-
-  // قايمة منسدلة موحّدة بهوية التطبيق — بتلبس أي <select> وتفضل قيمته هي المصدر.
-  function enhanceSelect(sel) {
-    if (!sel || sel.dataset.mgs) return;
-    sel.dataset.mgs = '1';
-    const wrap = document.createElement('div');
-    wrap.className = 'mgs';
-    sel.parentNode.insertBefore(wrap, sel);
-    wrap.appendChild(sel);
-    const btn = document.createElement('button');
-    btn.type = 'button'; btn.className = 'mgs-btn';
-    const val = document.createElement('span'); val.className = 'mgs-val';
-    const ic = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    ic.setAttribute('class', 'i'); ic.setAttribute('aria-hidden', 'true');
-    const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
-    use.setAttribute('href', '#i-chevron-down'); ic.appendChild(use);
-    btn.append(val, ic);
-    const pop = document.createElement('div'); pop.className = 'mgs-pop';
-    wrap.append(btn, pop);
-    const opts = Array.from(sel.options);
-    let q = null;
-    if (opts.length > 7) {
-      q = document.createElement('input'); q.type = 'text'; q.className = 'mgs-q'; q.placeholder = 'ابحث…';
-      pop.appendChild(q);
-    }
-    const list = document.createElement('div'); pop.appendChild(list);
-    const sync = () => { val.textContent = sel.options[sel.selectedIndex]?.textContent || ''; };
-    const render = () => {
-      list.textContent = '';
-      const f = q ? q.value.trim() : '';
-      opts.filter(o => !f || o.textContent.includes(f)).forEach(o => {
-        const d = document.createElement('div');
-        d.className = 'mgs-opt' + (o.value === sel.value ? ' sel' : '');
-        d.textContent = o.textContent; d.title = o.textContent;
-        d.addEventListener('click', () => { sel.value = o.value; sel.dispatchEvent(new Event('change', { bubbles: true })); sync(); close(); });
-        list.appendChild(d);
-      });
-    };
-    const close = () => wrap.classList.remove('open');
-    const toggle = () => {
-      if (wrap.classList.contains('open')) return close();
-      document.querySelectorAll('.mgs.open').forEach(w => w.classList.remove('open'));
-      render();
-      const r = btn.getBoundingClientRect();
-      wrap.classList.toggle('up', window.innerHeight - r.bottom < 280 && r.top > 280);
-      wrap.classList.add('open');
-      if (q) { q.value = ''; q.focus(); }
-    };
-    btn.addEventListener('click', toggle);
-    if (q) q.addEventListener('input', render);
-    wrap.addEventListener('keydown', (e) => { if (e.key === 'Escape') { close(); btn.focus(); } });
-    document.addEventListener('click', (e) => { if (!wrap.contains(e.target)) close(); });
-    sel.addEventListener('mgs-sync', sync);
-    sync();
-  }
-
-  function bindAdLibrary() {
-    document.querySelectorAll('.adlib-field select, #video-quality').forEach(enhanceSelect);
-    const ctry = document.getElementById('adlib-country');
-    if (ctry) ctry.addEventListener('change', () => applyAdCountry(ctry.value, 'adlib'));
-    const btn = document.getElementById('adlib-open-btn');
-    if (!btn) return;
-    const open = () => {
-      if (!window.electronAPI?.facebook?.openAdLibrary) {
-        toast('مكتبة الإعلانات متاحة في تطبيق سطح المكتب بس', 'warning');
-        return;
-      }
-      const base = (state.settings.outputDir || '').trim() || batchDefaultDir();
-      window.electronAPI.facebook.openAdLibrary({
-        query:        (document.getElementById('adlib-query')?.value || '').trim(),
-        country:       document.getElementById('adlib-country')?.value || 'EG',
-        activeStatus:  document.getElementById('adlib-status')?.value || 'active',
-        mediaType:     document.getElementById('adlib-media')?.value || 'all',
-        lang:          document.getElementById('adlib-lang')?.value || '',
-        platform:      document.getElementById('adlib-platform')?.value || '',
-        minDays:       parseInt(document.getElementById('adlib-duration')?.value || '0', 10) || 0,
-        base,
-      });
-      toast('فتحنا مكتبة الإعلانات — الأزرار بتظهر على كل إعلان', 'info', 5000);
-    };
-    btn.addEventListener('click', open);
-    const q = document.getElementById('adlib-query');
-    if (q) q.addEventListener('keydown', (e) => { if (e.key === 'Enter') open(); });
-    bindChips('adlib-chips', 'adlib-query');
-    bindChips('ttads-chips', 'ttads-query');
-    applyAdCountry(ctry ? ctry.value : 'EG', 'adlib');
-    const tctry = document.getElementById('ttads-country');
-    if (tctry) { tctry.addEventListener('change', () => applyAdCountry(tctry.value, 'ttads')); applyAdCountry(tctry.value || 'EG', 'ttads'); }
-  }
-
-  // Ask the server what OS it's running on before anything renders a path or
-  // picks a default folder.
+  // Ask the server which OS it runs on before anything renders a path.
   async function loadEnv() {
     try {
       const env = await apiCall('/env', null, 'GET');
       if (env && env.platform) Object.assign(state.env, env);
-    } catch { /* keep the defaults */ }
-    // Placeholders are examples, and a Windows example on a Mac is a wrong hint.
-    const batchFolder = document.getElementById('batch-folder');
-    if (batchFolder) batchFolder.placeholder = batchDefaultDir();
+    } catch (e) { console.warn('[ui] env', e); }
+    document.documentElement.classList.toggle('os-android', isAndroid());
     updateFolderUI();
+    updateGoButton();
   }
-
 
   // ─── Init ───────────────────────────────────────────
   function init() {
     loadSettings();
+    initEvents();
     loadEnv();
     initSocket();
-    initEvents();
     bindEmbedDownloads();
     bindProduct();
-    bindInstagramLoginButtons();
-    bindFacebookLoginButtons();
-    bindAdLibrary();
-    bindBatchModal();
-    bindYtdlpButtons();
-    bindAppUpdateButtons();
-    selectPlatform('tiktok');
-
+    bindUpdates();
+    window.MGAds.init({ base: currentBase });
+    let p = 'tiktok';
+    try { p = localStorage.getItem(PLATFORM_KEY) || 'tiktok'; } catch (e) { console.warn('[ui] storage', e); }
+    selectPlatform(PLATFORMS[p] ? p : 'tiktok');
+    updateFolderUI();
+    updateQueueCount();
+    if (location.hash === '#ads') showView('ads'); else dom.mainInput.focus();
     setTimeout(checkInterrupted, 1500);
   }
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', init);
-  } else {
-    init();
-  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
 })();
