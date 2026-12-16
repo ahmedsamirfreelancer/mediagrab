@@ -972,14 +972,19 @@ function extractAudioToMp3(srcVideoPath, destMp3Path) {
 }
 
 function parseYtdlpProgress(line) {
+  // HLS/DASH lines look like "[download]   3.5% of ~  48.67KiB at 1.68KiB/s ETA Unknown (frag 1/140)":
+  // spaces after "~", "Unknown" speed/ETA, and a percent that is only per-fragment. Use the
+  // fragment count when there is one; it is the only honest overall progress.
   const match = line.match(
-    /\[download\]\s+([\d.]+)%\s+of\s+~?([\d.]+\S+)\s+at\s+([\d.]+\S+\/s)\s+ETA\s+(\S+)/
+    /\[download\]\s+([\d.]+)%\s+of\s+~?\s*([\d.]+\S+)\s+at\s+(\S+)\s+ETA\s+(\S+)(?:\s+\(frag\s+(\d+)\/(\d+)\))?/
   );
   if (match) {
+    let progress = Math.round(parseFloat(match[1]));
+    if (match[6]) progress = Math.min(99, Math.round((Number(match[5]) / Math.max(1, Number(match[6]))) * 100));
     return {
-      progress: Math.round(parseFloat(match[1])),
-      speed: match[3],
-      eta: match[4],
+      progress,
+      speed: /\d/.test(match[3]) ? match[3] : '',
+      eta: /\d/.test(match[4]) ? match[4] : '',
     };
   }
   if (line.includes('has already been downloaded')) {
