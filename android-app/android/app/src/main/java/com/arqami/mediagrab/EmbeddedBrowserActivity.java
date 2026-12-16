@@ -5,6 +5,7 @@ import android.app.Activity;
 import android.graphics.Color;
 import android.os.Bundle;
 import android.view.Gravity;
+import android.view.View;
 import android.view.ViewGroup;
 import android.webkit.CookieManager;
 import android.webkit.JavascriptInterface;
@@ -43,17 +44,24 @@ public class EmbeddedBrowserActivity extends Activity {
 
         LinearLayout bar = new LinearLayout(this);
         bar.setOrientation(LinearLayout.HORIZONTAL);
-        bar.setBackgroundColor(Color.parseColor("#1f2c4a"));
-        bar.setPadding(24, 18, 24, 18);
+        // Same paper + ink bar as the desktop embed windows; colour only on the download buttons.
+        bar.setBackgroundColor(Color.parseColor("#f6f5f1"));
+        bar.setPadding(16, 8, 16, 8);
         bar.setGravity(Gravity.CENTER_VERTICAL);
 
         Button close = new Button(this);
-        close.setText("✕ إغلاق");
+        close.setText("✕");
+        close.setTextSize(18);
+        close.setTextColor(Color.parseColor("#47444d"));
+        close.setBackgroundColor(Color.TRANSPARENT);
+        close.setContentDescription("اقفل");
         close.setOnClickListener(v -> finish());
 
         TextView title = new TextView(this);
-        title.setText("  MediaGrab");
-        title.setTextColor(Color.WHITE);
+        title.setText("MediaGrab");
+        title.setTextSize(16);
+        title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        title.setTextColor(Color.parseColor("#17161a"));
 
         bar.addView(close);
         bar.addView(title);
@@ -81,6 +89,10 @@ public class EmbeddedBrowserActivity extends Activity {
 
         root.addView(bar, new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        View hairline = new View(this);
+        hairline.setBackgroundColor(Color.parseColor("#e7e4dd"));
+        root.addView(hairline, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+            Math.max(1, Math.round(getResources().getDisplayMetrics().density))));
         root.addView(web, new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         setContentView(root);
@@ -111,11 +123,11 @@ public class EmbeddedBrowserActivity extends Activity {
         + "if(window.__mgInjected)return;window.__mgInjected=true;"
         + "function dl(u,t){try{MGNative.download(u,t||document.title);}catch(e){}}"
         + "var b=document.createElement('div');"
-        + "b.textContent='\\u2B07 \\u062A\\u062D\\u0645\\u064A\\u0644 \\u0627\\u0644\\u0641\\u064A\\u062F\\u064A\\u0648 \\u0627\\u0644\\u062D\\u0627\\u0644\\u064A';"
-        + "b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:20px;z-index:2147483647;background:#2257c4;color:#fff;padding:14px 22px;border-radius:30px;font:600 16px sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.45);';"
+        + "b.textContent='\\u2B07 \\u0646\\u0632\\u0651\\u0644 \\u062F\\u0647';"
+        + "b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:20px;z-index:2147483647;background:#0a7d74;color:#fff;padding:13px 22px;border-radius:999px;font:700 15px sans-serif;direction:rtl;box-shadow:0 10px 28px -10px rgba(10,125,116,.7);';"
         + "b.onclick=function(){dl(location.href,document.title);};"
         + "document.body.appendChild(b);"
-        + "function add(){var as=document.querySelectorAll('a[href]');for(var i=0;i<as.length;i++){var a=as[i];if(a.__mg)continue;var h=a.href||'';if(/\\/video\\/|\\/reel\\/|\\/reels\\/|\\/p\\/|\\/pin\\/|watch\\?v=|\\/watch\\//.test(h)){a.__mg=1;var x=document.createElement('button');x.textContent='\\u2B07';x.style.cssText='position:absolute;top:6px;right:6px;z-index:2147483647;background:#2257c4;color:#fff;border:none;border-radius:50%;width:34px;height:34px;font-size:15px;cursor:pointer;';(function(href,lbl){x.onclick=function(e){e.preventDefault();e.stopPropagation();dl(href,lbl);return false;};})(h,a.textContent);try{a.style.position='relative';a.appendChild(x);}catch(e){}}}}"
+        + "function add(){var as=document.querySelectorAll('a[href]');for(var i=0;i<as.length;i++){var a=as[i];if(a.__mg)continue;var h=a.href||'';if(/\\/video\\/|\\/reel\\/|\\/reels\\/|\\/p\\/|\\/pin\\/|watch\\?v=|\\/watch\\//.test(h)){a.__mg=1;var x=document.createElement('button');x.textContent='\\u2B07';x.style.cssText='position:absolute;top:6px;right:6px;z-index:2147483647;background:#0a7d74;color:#fff;border:none;border-radius:50%;width:34px;height:34px;font-size:15px;box-shadow:0 2px 8px rgba(0,0,0,.25);cursor:pointer;';(function(href,lbl){x.onclick=function(e){e.preventDefault();e.stopPropagation();dl(href,lbl);return false;};})(h,a.textContent);try{a.style.position='relative';a.appendChild(x);}catch(e){}}}}"
         + "add();setInterval(add,1500);"
         + "})();";
 }

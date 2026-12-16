@@ -282,7 +282,7 @@ kbd{font:inherit;font-size:12px;direction:ltr;display:inline-block;line-height:1
 @keyframes spin{to{transform:rotate(360deg)}}
 
 /* Android: what a phone cannot do is not offered */
-html.os-android .desk-only{display:none!important}
+html.os-android .desk-only,html.os-android #ads-seg{display:none!important}
 
 /* ── narrow ─────────────────────────────────────────── */
 @media (max-width:720px){
@@ -297,7 +297,7 @@ html.os-android .desk-only{display:none!important}
   .box>input{height:44px;flex-basis:calc(100% - 46px)}
   .btn-go{flex:1 1 100%;height:46px}
   .box-meta{flex-direction:column;align-items:stretch;gap:8px}
-  .sites{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -12px;padding:0 12px;max-width:calc(100% + 24px);min-width:0}
+  .sites{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -12px;padding:0 12px;max-width:calc(100% + 24px);min-width:0;-webkit-mask-image:linear-gradient(to left,#000 90%,transparent);mask-image:linear-gradient(to left,#000 90%,transparent)}
   .sites::-webkit-scrollbar{display:none}
   .site{flex:none}
   .folder-wrap{align-self:flex-start}
