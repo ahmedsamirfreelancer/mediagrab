@@ -10,6 +10,8 @@
  */
 (function () {
   'use strict';
+  // the one counting formatter (DETAILS-STANDARD §8): 1 دقيقة · 2 دقيقتين · 3–10 دقايق · 11+ دقيقة
+  const arN = (n, one, two, few, many) => { n = +n || 0; const a = Math.abs(n) % 100; return n === 1 ? one : n === 2 ? two : (a >= 3 && a <= 10) ? `${n} ${few}` : `${n} ${many}`; };
   const { el, icon, iconBtn, toast, ask, seg, segSet, busy } = window.MGUI;
   const $ = (sel) => document.querySelector(sel);
   const $$ = (sel) => document.querySelectorAll(sel);
@@ -378,7 +380,7 @@
       if (!r.ok) throw new Error(j.error || 'fail');
       if (!j.items.length) { status.textContent = 'مفيش فيديوهات طويلة للكلمة دي. جرّب كلمة تانية'; return; }
       status.textContent = '';
-      $('#yt-count').textContent = `${j.items.length} فيديو`;
+      $('#yt-count').textContent = arN(j.items.length, 'فيديو واحد', 'فيديوهين', 'فيديوهات', 'فيديو');
       j.items.forEach((it) => grid.appendChild(ytCard(it)));
     } catch (e) {
       console.warn('[ui] yt search', e);
@@ -506,14 +508,15 @@
   }
 
   // ─── Views ──────────────────────────────────────────
-  function showView(v) {
+  function showView(v, fromHistory) {
     const ads = v === 'ads';
     $('#launcher').classList.toggle('hidden', ads);
     $('#adlib-section').classList.toggle('hidden', !ads);
     for (const id of ['queue-section', 'yt-results']) $('#' + id).classList.toggle('off', ads);
     segSet($('.top .seg'), (b) => b.id === (ads ? 'adlib-menu-btn' : 'home-btn'));
     $$('.top .seg button').forEach((b) => b.setAttribute('aria-selected', String(b.classList.contains('on'))));
-    try { history.replaceState(null, '', ads ? '#ads' : '#'); } catch (e) { console.warn('[ui] history', e); }
+    // the view lives in the URL and the back button steps between views (DETAILS-STANDARD §2)
+    try { const want = ads ? '#ads' : ''; if ((location.hash || '') !== want && !fromHistory) history.pushState(null, '', want || location.pathname + location.search); } catch (e) { console.warn('[ui] history', e); }
     (ads ? $('#ads-query') : dom.mainInput).focus();
   }
 
@@ -600,7 +603,7 @@
     try {
       const list = (await (await fetch('/api/interrupted')).json()).interrupted || [];
       if (!list.length) return;
-      const yes = await ask({ title: `فيه ${list.length} تحميل ماكملش المرة اللي فاتت`, text: 'تكمّلهم دلوقتي؟', yes: 'كمّلهم', no: 'سيبهم' });
+      const yes = await ask({ title: `فيه ${arN(list.length, 'تحميل', 'تحميلين', 'تحميلات', 'تحميل')} ماكملش المرة اللي فاتت`, text: 'تكمّلهم دلوقتي؟', yes: 'كمّلهم', no: 'سيبهم' });
       if (yes) startBatchDownload(list.map((t) => ({ url: t.url, title: t.title, downloadUrl: t.downloadUrl, hdDownloadUrl: t.hdDownloadUrl, author: t.author, platform: t.platform })));
       await fetch('/api/interrupted', { method: 'DELETE' });
     } catch (e) { console.warn('[ui] interrupted', e); }
@@ -704,11 +707,11 @@
     if (!isFinite(sec) || sec <= 0) return '';
     if (sec < 15) return 'فاضل ثواني';
     if (sec < 60) return 'فاضل أقل من دقيقة';
-    const mins = (m) => (m === 1 ? 'دقيقة' : m === 2 ? 'دقيقتين' : m <= 10 ? `${m} دقايق` : `${m} دقيقة`);
+    const mins = (m) => arN(m, 'دقيقة', 'دقيقتين', 'دقايق', 'دقيقة');
     const m = Math.round(sec / 60);
     if (m < 60) return 'فاضل ' + mins(m);
     const h = Math.floor(m / 60), rest = m % 60;
-    const hrs = h === 1 ? 'ساعة' : h === 2 ? 'ساعتين' : h <= 10 ? `${h} ساعات` : `${h} ساعة`;
+    const hrs = arN(h, 'ساعة', 'ساعتين', 'ساعات', 'ساعة');
     return 'فاضل ' + hrs + (rest >= 5 ? ' و' + mins(Math.round(rest / 5) * 5) : '');
   }
   /* "2.77MiB/s" → «2.8 ميجا/ث» */
@@ -767,7 +770,7 @@
     const active = all.filter((q) => q.status === 'downloading' || q.status === 'queued').length;
     const done = all.length - active;
     // Says what it counts, so «1» next to three rows never reads as the total.
-    dom.queueCount.textContent = active ? `${active} شغّال` : '';
+    dom.queueCount.textContent = active ? arN(active, 'واحد شغّال', 'اتنين شغّالين', 'شغّالين', 'شغّالين') : '';
     dom.queueCount.title = '';
     dom.stopAllBtn.classList.toggle('hidden', active < 2);
     dom.clearBtn.classList.toggle('hidden', done === 0);
@@ -790,7 +793,7 @@
 
   async function stopAll() {
     const n = [...state.queue.values()].filter((q) => q.status === 'downloading' || q.status === 'queued').length;
-    if (!n || !(await ask({ title: `توقّف الـ ${n} تحميل؟`, yes: 'وقّفهم', no: 'لأ', danger: true }))) return;
+    if (!n || !(await ask({ title: n === 1 ? 'توقّف التحميل؟' : `توقّف ${arN(n, 'التحميل', 'التحميلين', 'تحميلات', 'تحميل')}؟`, yes: 'وقّفهم', no: 'لأ', danger: true }))) return;
     try { await apiCall('/cancel-all', null, 'POST'); } catch (e) { toast('معرفناش نوقّفهم', 'error'); }
   }
 
@@ -855,6 +858,7 @@
   function applyUpdateState(s) {
     if (!s) return;
     if (s.current) $('#appupdate-current').textContent = 'MediaGrab ' + s.current;
+    if (s.justUpdated) toast(`اتحدّث MediaGrab لنسخة ${s.justUpdated}`, 'success', 6000);
     const L = {
       checking: '· بيدوّر…', uptodate: '· آخر نسخة', available: '· بينزّل نسخة جديدة', downloading: `· بينزّل التحديث ${s.progress || 0}%`,
       downloaded: '· التحديث جاهز', manual: `· فيه نسخة ${s.version || ''}`, error: '· التحديث مش متاح دلوقتي',
@@ -1064,7 +1068,8 @@
     selectPlatform(PLATFORMS[p] ? p : 'tiktok');
     updateFolderUI();
     updateQueueCount();
-    if (location.hash === '#ads') showView('ads'); else dom.mainInput.focus();
+    if (location.hash === '#ads') showView('ads', true); else dom.mainInput.focus();
+    window.addEventListener('popstate', () => showView(location.hash === '#ads' ? 'ads' : 'home', true));
     setTimeout(checkInterrupted, 1500);
   }
 

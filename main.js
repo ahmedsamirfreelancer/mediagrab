@@ -148,6 +148,7 @@ async function bootApp() {
   // embedded search shows the same results as their logged-in browser without
   // any manual "login" click. Non-blocking — never delays app boot.
   ensureTiktokLoggedInAuto();
+  markVersionSeen();
   if (autoUpdater || IS_MAC) setupAutoUpdater();
 }
 
@@ -859,6 +860,15 @@ ipcMain.handle('app:getVersion', () => { try { return app.getVersion(); } catch 
 // and we also push every state change so the in-app banner shows live without
 // the user having to dig into Settings.
 let appUpdateState = { status: 'idle', version: null, progress: 0 };
+// First launch after an update: the window says «اتحدّث» once, so the user knows the update landed.
+let justUpdated = null;
+function markVersionSeen() {
+  try {
+    const f = path.join(app.getPath('userData'), 'last-version.json'), cur = app.getVersion();
+    let prev = ''; try { prev = JSON.parse(fs.readFileSync(f, 'utf8')).v || ''; } catch {}
+    if (prev !== cur) { fs.writeFileSync(f, JSON.stringify({ v: cur })); if (prev && app.isPackaged) justUpdated = cur; }
+  } catch {}
+}
 
 function sendUpdateStatus(status, extra) {
   appUpdateState = { ...appUpdateState, status, ...(extra || {}) };
@@ -953,10 +963,11 @@ ipcMain.handle('app:checkForUpdate', async () => {
 });
 
 // Renderer asks for whatever state we already know (on window open).
-ipcMain.handle('app:updateState', () => ({
-  ...appUpdateState,
-  current: (() => { try { return app.getVersion(); } catch { return ''; } })(),
-}));
+ipcMain.handle('app:updateState', () => {
+  const r = { ...appUpdateState, justUpdated, current: (() => { try { return app.getVersion(); } catch { return ''; } })() };
+  justUpdated = null; // said once
+  return r;
+});
 
 // "Restart & install" button / banner — applies the downloaded update right now.
 ipcMain.handle('app:installUpdate', () => {
