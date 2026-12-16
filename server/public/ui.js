@@ -196,5 +196,15 @@
     sync();
   }
 
-  window.MGUI = { el, icon, iconBtn, toast, ask, seg, segSet, enhanceSelect };
+  /* A press that opens a window takes a second or two: say so on the button itself. */
+  function busy(btn, label = 'بيفتح…', ms = 1600) {
+    if (!btn || btn.classList.contains('busy')) return;
+    const span = [...btn.childNodes].reverse().find((n) => n.nodeType === 3 ? n.textContent.trim() : n.tagName === 'SPAN' || n.tagName === 'B');
+    const was = span ? span.textContent : '';
+    btn.classList.add('busy'); btn.setAttribute('aria-busy', 'true');
+    if (span) span.textContent = label;
+    setTimeout(() => { btn.classList.remove('busy'); btn.removeAttribute('aria-busy'); if (span && span.textContent === label) span.textContent = was; }, ms);
+  }
+
+  window.MGUI = { el, icon, iconBtn, toast, ask, seg, segSet, enhanceSelect, busy };
 })();

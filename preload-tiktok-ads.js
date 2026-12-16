@@ -8,7 +8,9 @@
  * No innerHTML anywhere: TikTok pages enforce Trusted Types.
  */
 
-const { ipcRenderer } = require('electron');
+const { ipcRenderer, webFrame } = require('electron');
+const bar = require('./embed/bar.js');
+const { svgIcon } = require('./preload-icons.js');
 
 (function () {
   const FLAG = 'mgTtAd';
@@ -21,9 +23,11 @@ const { ipcRenderer } = require('electron');
     return /^https?:/i.test(s) ? s : '';
   }
 
-  function folder() {
+  function urlFolder() {
     try { const u = new URL(location.href); return (u.searchParams.get('keyword') || u.searchParams.get('adv_name') || '').trim(); } catch (e) { return ''; }
   }
+  let chosen = null, baseDir = '';
+  function folder() { return (chosen !== null ? chosen : urlFolder()).trim(); }
 
   function toast(msg, bg) {
     let t = document.getElementById('mg-tt-toast');
@@ -94,10 +98,13 @@ const { ipcRenderer } = require('electron');
   function reposition() {
     raf = 0;
     if (layer) layer.style.display = modalOpen() ? 'none' : '';
+    const uz = unzoom();
     for (const [id, e] of bars) {
+      if (e.dl.style.zoom !== uz) e.dl.style.zoom = uz;
       if (!e.anchor || !e.anchor.isConnected) { try { e.anchor = e.find(); } catch (x) { e.anchor = null; } }
       const r = e.anchor && e.anchor.getBoundingClientRect();
-      if (!r || r.width < 60 || r.height < 60 || r.bottom < 0 || r.top > innerHeight || r.right < 0 || r.left > innerWidth) { e.el.style.display = 'none'; continue; }
+      const top = barH();
+      if (!r || r.width < 60 || r.height < 60 || r.top + 8 < top || r.top > innerHeight || r.right < 0 || r.left > innerWidth) { e.el.style.display = 'none'; continue; }
       e.el.style.display = 'flex';
       e.el.style.left = Math.round(r.left + 8) + 'px';
       e.el.style.top = Math.round(r.top + 8) + 'px';
@@ -143,13 +150,13 @@ const { ipcRenderer } = require('electron');
 
   // Same calm pill as the Facebook library strip: teal, neutral once queued.
   function styleDl(dl, isDone) {
-    dl.textContent = isDone ? '✓ اتنزّل' : '⬇ نزّل';
-    dl.style.cssText = 'flex:1;height:30px;border-radius:999px;font:700 13px \'Segoe UI\',system-ui,Tahoma;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.2);border:0;'
+    dl.replaceChildren(svgIcon(isDone ? 'check' : 'download', 15), document.createTextNode(isDone ? 'اتنزّل' : 'نزّل'));
+    dl.style.cssText = 'display:inline-flex;align-items:center;justify-content:center;gap:0;flex:1;height:30px;padding:0 12px;border-radius:999px;font:700 13px \'Segoe UI\',system-ui,Tahoma;cursor:pointer;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.2);border:0;'
       + (isDone ? 'background:#f0eee9;color:#47444d' : 'background:#0a7d74;color:#fff');
   }
 
   async function downloadAd(id, href, btn) {
-    btn.textContent = '...';
+    btn.replaceChildren(document.createTextNode('…'));
     try {
       const html = await (await fetch(href, { credentials: 'include' })).text();
       const url = parseVideoUrl(html);
@@ -176,14 +183,80 @@ const { ipcRenderer } = require('electron');
     }, (dl) => downloadAd(id, a.href, dl));
   }
 
+  // ── The same toolbar as every other site window ──────────────────────────
+  function barH() { const t = document.getElementById('mg-toolbar'); return t ? Math.round(t.getBoundingClientRect().height) : 0; }
+  // The window renders the site at 70% so its grid fits; our toolbar and pills stay full size.
+  function unzoom() { let z = 1; try { z = webFrame.getZoomFactor() || 1; } catch (e) { /* no webFrame */ } return z === 1 ? '' : String(1 / z); }
+  let armed = 0;
+  function pending() { return [...bars.entries()].filter(([id, e]) => !done.has(id) && e.el.style.display !== 'none'); }
+  function refreshMain() {
+    const n = pending().length;
+    if (!n) return bar.setMain(bars.size ? 'كل الظاهر نزل' : 'نزّل الظاهر', false);
+    if (armed && Date.now() - armed < 4000 && n >= 10) return bar.setMain('متأكد؟ دوس تاني (' + n + ')', true);
+    armed = 0;
+    bar.setMain('نزّل الظاهر (' + n + ')', true, 'كل إعلان ظاهر على الشاشة ومانزلش قبل كده');
+  }
+  async function runMain() {
+    const list = pending();
+    if (!list.length) return;
+    if (list.length >= 10 && !(armed && Date.now() - armed < 4000)) { armed = Date.now(); refreshMain(); setTimeout(refreshMain, 4100); return; }
+    armed = 0;
+    for (const [, e] of list) { e.dl.click(); await new Promise((r) => setTimeout(r, 350)); }
+    refreshMain();
+  }
+  function injectToolbar() {
+    if (document.getElementById('mg-toolbar') || !document.body) return;
+    bar.injectStyle();
+    const el = bar.build({
+      folder: urlFolder(),
+      onFolder: (n) => { chosen = n; bar.setPath([baseDir, n].filter(Boolean).join('\\')); },
+      onOpenFolder: () => ipcRenderer.invoke('embed:openFolder', folder()),
+      main: runMain,
+      menu: [
+        { icon: 'stop', label: 'وقّف التحميلات', onClick: async () => {
+          try { const r = await ipcRenderer.invoke('embed:stopAll'); toast('وقفنا ' + ((r && r.cancelled) || 0) + ' تحميل'); } catch (e) { console.error('[ttads] stopAll', e && e.message); }
+        } },
+      ],
+      onBack: () => { try { history.back(); } catch (e) { /* no history */ } },
+      onClose: () => ipcRenderer.invoke('embed:close').catch(() => {}),
+    });
+    document.body.appendChild(el);
+    const theme = () => ipcRenderer.invoke('embed:theme').then((t) => bar.setDark(t === 'dark')).catch(() => {});
+    theme(); setInterval(theme, 4000);
+    ipcRenderer.invoke('embed:baseDir').then((b) => { baseDir = b || ''; bar.setPath([baseDir, folder()].filter(Boolean).join('\\')); }).catch(() => {});
+  }
+  // The site's fixed/sticky header slides under our bar instead of behind it.
+  function pushPageDown() {
+    const h = barH();
+    if (!h || !document.body) return;
+    if (document.body.style.paddingTop !== h + 'px') document.body.style.paddingTop = h + 'px';
+    for (const el of document.querySelectorAll('header,div,nav')) {
+      if (el.id === 'mg-toolbar' || el.closest('#mg-toolbar')) continue;
+      const cs = getComputedStyle(el);
+      if ((cs.position !== 'fixed' && cs.position !== 'sticky') || el.offsetHeight < 30) continue;
+      if (el.dataset.mgTop == null) {
+        const t = parseFloat(cs.top);
+        if (!(t >= 0 && t < h)) continue;
+        el.dataset.mgTop = String(t);
+      }
+      const want = (parseFloat(el.dataset.mgTop) + h) + 'px';
+      if (el.style.top !== want) el.style.top = want;
+    }
+  }
+
   function tick() {
     try {
+      injectToolbar();
+      const t = document.getElementById('mg-toolbar'); const uz = unzoom();
+      if (t && t.style.zoom !== uz) t.style.zoom = uz;
+      pushPageDown();
       gen++;
       const cc = document.querySelectorAll('a[href*="/creativecenter/topads/"]');
       cc.forEach(injectCc);
       // On Creative Center the card links already cover every ad; its preview <video>s would duplicate them.
       if (!cc.length) document.querySelectorAll('video').forEach(inject);
       sweep(); schedule();
+      refreshMain();
     } catch (e) { console.warn('[ttads] tick', e && e.message); }
   }
   setInterval(tick, 1500);

@@ -111,23 +111,23 @@
 
     <!-- Ad libraries: one screen, two sources. -->
     <section class="ads hidden" id="adlib-section" data-src="fb">
-      <div class="ads-head">
-        <h1>مكتبة الإعلانات</h1>
-        <div class="seg" id="ads-seg" role="tablist" aria-label="المصدر">
-          <button class="on" data-src="fb" type="button"><svg class="i" aria-hidden="true"><use href="#i-facebook"/></svg>فيسبوك</button>
-          <button data-src="tt" type="button" class="desk-only"><svg class="i" aria-hidden="true"><use href="#i-tiktok"/></svg>تيك توك</button>
-        </div>
-      </div>
+      <h1 class="hero-title">بتدوّر على <em>إعلانات</em> إيه النهارده؟</h1>
       <div class="box">
         <input type="text" id="ads-query" spellcheck="false" autocomplete="off" aria-label="كلمة البحث">
         <button class="btn btn-primary btn-go" id="ads-open-btn" type="button"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><span>افتح</span></button>
       </div>
-      <div class="chips" id="ads-chips" aria-label="كلمات جاهزة"></div>
+      <div class="ads-row">
+        <div class="seg" id="ads-seg" role="tablist" aria-label="المصدر">
+          <button class="on" data-src="fb" type="button"><svg class="i" aria-hidden="true"><use href="#i-facebook"/></svg>فيسبوك</button>
+          <button data-src="tt" type="button" class="desk-only"><svg class="i" aria-hidden="true"><use href="#i-tiktok"/></svg>تيك توك</button>
+        </div>
+        <div class="chips" id="ads-chips" aria-label="كلمات جاهزة"></div>
+      </div>
       <div class="filters">
         <label class="fld"><span>الدولة</span><select id="ads-country">
           <option value="EG" selected>مصر</option><option value="SA">السعودية</option><option value="AE">الإمارات</option><option value="KW">الكويت</option><option value="QA">قطر</option><option value="MA">المغرب</option><option value="US">أمريكا</option><option value="GB">بريطانيا</option><option value="CA">كندا</option><option value="AU">أستراليا</option><option value="DE">ألمانيا</option><option value="FR">فرنسا</option><option value="ES">إسبانيا</option><option value="ALL">كل الدول</option>
         </select></label>
-        <label class="fld fb-only"><span>شغّال من</span><select id="adlib-duration" title="الإعلان اللي شغّال من مدة طويلة غالبًا كسبان">
+        <label class="fld fb-only"><span class="tip" title="الإعلان اللي شغّال من مدة طويلة غالبًا كسبان">شغّال من</span><select id="adlib-duration">
           <option value="0" selected>أي مدة</option><option value="7">أسبوع أو أكتر</option><option value="30">شهر أو أكتر</option><option value="60">شهرين أو أكتر</option><option value="90">3 شهور أو أكتر</option>
         </select></label>
         <label class="fld fb-only"><span>النوع</span><select id="adlib-media">
@@ -203,14 +203,14 @@
         <div class="field">
           <span class="cap">الجودة</span>
           <div class="seg full" id="quality-seg">
-            <button type="button" data-q="best">الأعلى</button>
+            <button type="button" data-q="best">عالية</button>
             <button type="button" data-q="720">متوسطة</button>
-            <button type="button" data-q="480">حجم صغير</button>
+            <button type="button" data-q="480">صغيرة</button>
           </div>
         </div>
         <div class="field">
           <span class="cap">الفولدر الأساسي</span>
-          <div class="path-row"><bdi id="output-dir-text" dir="ltr"></bdi><button class="btn btn-secondary btn-sm desk-only" id="output-dir-pick" type="button">غيّر</button></div>
+          <div class="path-row"><span class="path-text" dir="rtl"><bdi id="output-dir-text" dir="ltr"></bdi></span><button class="btn btn-secondary btn-sm desk-only" id="output-dir-pick" type="button">غيّر</button></div>
         </div>
         <div class="field desk-only">
           <span class="cap">الحسابات</span>

@@ -10,7 +10,7 @@ const NS = 'http://www.w3.org/2000/svg';
 
 // path data per icon (a leading "M…" string = one <path>; arrays = several).
 const PATHS = {
-  download: ['M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4', 'm7 10 5 5 5-5', 'M12 15V3'],
+  download: ['M12 4v11', 'm7.5 10.5 4.5 4.5 4.5-4.5', 'M5 20h14'], // same drawing as the app's #i-download
   grab: ['M12 3.5v8', 'm8.8 8.4 3.2 3.2 3.2-3.2', 'M5.5 14.2v1.3a4 4 0 0 0 4 4h5a4 4 0 0 0 4-4v-1.3'],
   check: ['m5 12.5 4.5 4.5L19 7.5'],
   'check-square': ['m9 11 3 3L22 4', 'M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11'],
@@ -33,6 +33,8 @@ const PATHS = {
   camera: ['M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z', 'M12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z'],
   more: ['M5 12h.01', 'M12 12h.01', 'M19 12h.01'],
   chevron: ['m6 9 6 6 6-6'],
+  'to-end': ['m7 6 5 5 5-5', 'm7 13 5 5 5-5'],
+  'list-down': ['M3 6h10', 'M3 12h10', 'M3 18h7', 'M18 5v13', 'm14.5 14.5 3.5 3.5 3.5-3.5'],
   clock: ['M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z', 'M12 7v5l3 2'],
 };
 

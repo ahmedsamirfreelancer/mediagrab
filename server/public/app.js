@@ -10,7 +10,7 @@
  */
 (function () {
   'use strict';
-  const { el, icon, iconBtn, toast, ask, seg, segSet } = window.MGUI;
+  const { el, icon, iconBtn, toast, ask, seg, segSet, busy } = window.MGUI;
   const $ = (sel) => document.querySelector(sel);
   const $$ = (sel) => document.querySelectorAll(sel);
 
@@ -102,8 +102,17 @@
       if (cur && (cur.status === 'cancelled' || cur.status === 'completed')) return;
       if (d.status === 'cancelled') return updateQueueItem(d.id, { status: 'cancelled' });
       if (!cur) addQueueItem({ id: d.id, title: d.title || 'فيديو', status: 'downloading', progress: d.progress || 0 });
-      updateQueueItem(d.id, { progress: d.progress, speed: d.speed, eta: d.eta, title: d.title, status: 'downloading' });
+      updateQueueItem(d.id, { progress: d.progress, speed: d.speed, eta: d.eta || estimateEta(state.queue.get(d.id), d.progress), title: d.title, status: 'downloading' });
     });
+    // No ETA from the engine (streamed videos): estimate from this row's own pace, after a few seconds of it.
+    function estimateEta(item, p) {
+      if (!item || !(p > 0)) return '';
+      const now = Date.now();
+      if (item._t0 == null || p < item._p0) { item._t0 = now; item._p0 = p; return ''; }
+      const dt = (now - item._t0) / 1000, dp = p - item._p0;
+      if (dt < 4 || dp <= 0) return '';
+      return Math.round(((100 - p) * dt) / dp);
+    }
     socket.on('download:complete', (d) => {
       updateQueueItem(d.id, { progress: 100, status: 'completed', filePath: d.filePath, title: d.title, note: d.copied ? 'متنزّل قبل كده' : d.dedupe || d.skipped ? 'موجود قبل كده' : '' });
       if (!inBatch(d.id) && d.filePath) {
@@ -262,9 +271,10 @@
     openPopup(state.platform, { query: it.text });
   }
 
-  async function openPopup(key, opts = {}) {
+  async function openPopup(key, opts = {}, btn = dom.goBtn) {
     const api = window.electronAPI && window.electronAPI.embed;
     if (!api) return toast('فتح المواقع على الكمبيوتر والموبايل بس', 'warning');
+    busy(btn);
     const r = await api.open(key, Object.assign({ base: currentBase() }, opts));
     if (r && r.success === false) toast('الموقع مافتحش، اتأكد من النت', 'error');
   }
@@ -285,10 +295,11 @@
     const was = state.platform;
     selectPlatform(key);
     const text = (dom.mainInput.value || '').trim();
-    if (!text) return was === key ? openPopup(key) : dom.mainInput.focus();
-    if (isValidUrl(text)) return openPopup(key, { url: text });
+    const pill = document.querySelector(`.site[data-platform="${key}"]`);
+    if (!text) return was === key ? openPopup(key, {}, pill) : dom.mainInput.focus();
+    if (isValidUrl(text)) return openPopup(key, { url: text }, pill);
     if (key === 'youtube' && !isAndroid()) return ytSearch(text);
-    openPopup(key, { query: text });
+    openPopup(key, { query: text }, pill);
   }
 
   /* ─── YouTube search inside the app ───────────────────────────────────────
@@ -348,19 +359,30 @@
     dom.page.classList.add('has-yt');
     grid.textContent = '';
     $('#yt-count').textContent = '';
-    status.textContent = `بندوّر على «${q}»…`;
+    status.textContent = '';
+    // Placeholder cards the size of real ones: the page keeps its shape while it searches.
+    grid.setAttribute('aria-busy', 'true');
+    for (let i = 0; i < 6; i++) {
+      const sk = el('div', 'yt-card sk');
+      const m = el('div', 'yt-meta');
+      m.append(el('div', 'sk-line'), el('div', 'sk-line short'));
+      sk.append(el('div', 'yt-thumb'), m, el('div', 'yt-card-actions', ''));
+      sk.lastChild.appendChild(el('div', 'sk-btn'));
+      grid.appendChild(sk);
+    }
     try {
       const r = await fetch('/api/yt/search?q=' + encodeURIComponent(q));
       const j = await r.json();
       if (my !== yt.token) return;
+      grid.textContent = ''; grid.removeAttribute('aria-busy');
       if (!r.ok) throw new Error(j.error || 'fail');
       if (!j.items.length) { status.textContent = 'مفيش فيديوهات طويلة للكلمة دي. جرّب كلمة تانية'; return; }
       status.textContent = '';
-      $('#yt-count').textContent = String(j.items.length);
+      $('#yt-count').textContent = `${j.items.length} فيديو`;
       j.items.forEach((it) => grid.appendChild(ytCard(it)));
     } catch (e) {
       console.warn('[ui] yt search', e);
-      if (my === yt.token) status.textContent = 'البحث ماشتغلش. اتأكد من النت وجرّب تاني';
+      if (my === yt.token) { grid.textContent = ''; grid.removeAttribute('aria-busy'); status.textContent = 'البحث ماشتغلش. اتأكد من النت وجرّب تاني'; }
     }
   }
 
@@ -557,7 +579,7 @@
     if (b.finished < b.total) return;
     state.activeBatch = null;
     const ok = b.total - b.errors;
-    if (b.errors) toast(`نزل ${ok} من ${b.total}، و${b.errors} ماتنزّلوش`, 'warning', 9000, [{ label: 'جرّبهم تاني', onClick: retryFailed }]);
+    if (b.errors) toast(`نزل ${ok} من ${b.total}، و${b.errors} ${b.errors === 1 ? 'ماتنزّلش' : 'ماتنزّلوش'}`, 'warning', 9000, [{ label: b.errors === 1 ? 'جرّبه تاني' : 'جرّبهم تاني', onClick: retryFailed }]);
     else toast(`نزلوا الـ ${b.total}`, 'success', 5000);
     notifyUser(b.errors ? `نزل ${ok} من ${b.total}` : `نزلوا الـ ${b.total}`);
   }
@@ -614,8 +636,15 @@
 
   function paintThumb(th, item) {
     if (item.thumbnail) {
-      if (!th.querySelector('img')) { th.textContent = ''; const img = el('img'); img.alt = ''; img.referrerPolicy = 'no-referrer'; img.src = item.thumbnail; th.appendChild(img); }
-      return;
+      if (!th.querySelector('img') && !item._noThumb) {
+        th.textContent = ''; delete th.dataset.ic;
+        const img = el('img'); img.alt = ''; img.referrerPolicy = 'no-referrer';
+        const drop = () => { item._noThumb = true; img.remove(); paintThumb(th, item); };
+        img.onerror = drop;
+        img.onload = () => { if (/ytimg\.com/.test(img.src) && img.naturalWidth <= 120) drop(); };
+        img.src = item.thumbnail; th.appendChild(img);
+      }
+      if (!item._noThumb) return;
     }
     const want = PLATFORMS[item.platform] ? item.platform : item.platform === 'facebook-ad' ? 'megaphone' : 'link';
     if (th.dataset.ic !== want) { th.textContent = ''; th.appendChild(icon(want)); th.dataset.ic = want; }
@@ -629,7 +658,7 @@
     const pct = Math.round(item.progress || 0);
     const st = item.status === 'downloading' ? (pct || item.speed ? `${pct}%` : 'بيبدأ…') : STATUS[item.status] || item.status;
     let x = '';
-    if (item.status === 'downloading') x = [item.speed, item.eta ? fmtEta(item.eta) : ''].filter(Boolean).join(' · ');
+    if (item.status === 'downloading') x = [fmtEta(item.eta), fmtSpeed(item.speed)].filter(Boolean).join(' · ');
     else if (item.status === 'completed') x = item.note || '';
     else if (item.status === 'error') x = shortError(item.error);
     row.querySelector('.st').textContent = st;
@@ -660,11 +689,28 @@
     if (/unsupported url/i.test(s)) return 'لينك مش مدعوم';
     if (/cannot write|permission|EACCES|EPERM/i.test(s)) return 'الفولدر ده مقفول، اختار غيره';
     if (/no space|ENOSPC/i.test(s)) return 'المساحة خلصت';
-    return '';
+    return 'معرفناش ننزّله'; // the full reason is in the tooltip
   }
+  /* "00:47" → «فاضل أقل من دقيقة», "02:10" → «فاضل دقيقتين», "1:20:00" → «فاضل ساعة و20 دقيقة». */
   function fmtEta(eta) {
-    if (typeof eta === 'number') return formatDuration(eta) || '';
-    return String(eta).replace(/^ETA\s*/i, '');
+    let sec = typeof eta === 'number' ? eta : NaN;
+    if (typeof eta === 'string' && /^\d+(:\d+){1,2}$/.test(eta.trim())) sec = eta.trim().split(':').reduce((a, n) => a * 60 + Number(n), 0);
+    if (!isFinite(sec) || sec <= 0) return '';
+    if (sec < 15) return 'فاضل ثواني';
+    if (sec < 60) return 'فاضل أقل من دقيقة';
+    const mins = (m) => (m === 1 ? 'دقيقة' : m === 2 ? 'دقيقتين' : m <= 10 ? `${m} دقايق` : `${m} دقيقة`);
+    const m = Math.round(sec / 60);
+    if (m < 60) return 'فاضل ' + mins(m);
+    const h = Math.floor(m / 60), rest = m % 60;
+    const hrs = h === 1 ? 'ساعة' : h === 2 ? 'ساعتين' : h <= 10 ? `${h} ساعات` : `${h} ساعة`;
+    return 'فاضل ' + hrs + (rest >= 5 ? ' و' + mins(Math.round(rest / 5) * 5) : '');
+  }
+  /* "2.77MiB/s" → «2.8 ميجا/ث» */
+  function fmtSpeed(sp) {
+    const mm = /^([\d.]+)\s*([KMG]?)i?B\/s$/i.exec(String(sp || '').trim());
+    if (!mm) return '';
+    const n = parseFloat(mm[1]), u = { '': 'بايت', K: 'كيلو', M: 'ميجا', G: 'جيجا' }[mm[2].toUpperCase()];
+    return `${n >= 10 ? Math.round(n) : Math.round(n * 10) / 10} ${u}/ث`;
   }
 
   function updateQueueItem(id, updates) {
@@ -714,8 +760,9 @@
     const all = [...state.queue.values()];
     const active = all.filter((q) => q.status === 'downloading' || q.status === 'queued').length;
     const done = all.length - active;
-    dom.queueCount.textContent = active ? String(active) : '';
-    dom.queueCount.title = active ? `${active} شغّال` : '';
+    // Says what it counts, so «1» next to three rows never reads as the total.
+    dom.queueCount.textContent = active ? `${active} شغّال` : '';
+    dom.queueCount.title = '';
     dom.stopAllBtn.classList.toggle('hidden', active < 2);
     dom.clearBtn.classList.toggle('hidden', done === 0);
     dom.queueEmpty.classList.toggle('hidden', all.length > 0);

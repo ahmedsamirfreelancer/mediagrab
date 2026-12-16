@@ -334,10 +334,10 @@ module.exports = function initEmbed(rules) {
     const running = !!AS.run;
     const scrolling = running && AS.mode === 'scroll';
     const chan = running && AS.mode === 'channel';
-    bar.setTxt(scrollBtn, scrolling ? 'stop' : 'chevron', scrolling ? 'وقّف' : 'لآخر الصفحة');
+    bar.setTxt(scrollBtn, scrolling ? 'stop' : 'to-end', scrolling ? 'وقّف' : 'لآخر الصفحة');
     scrollBtn.classList.toggle('on', scrolling);
     const armedCh = AS.armed && Date.now() - AS.armed < 4000;
-    bar.setTxt(chanBtn, chan ? 'stop' : 'download', chan ? 'وقّف' : armedCh ? 'متأكد؟ دوس تاني' : AS.resume && !running ? 'كمّل القناة' : 'نزّل القناة كلها');
+    bar.setTxt(chanBtn, chan ? 'stop' : 'list-down', chan ? 'وقّف' : armedCh ? 'متأكد؟ دوس تاني' : AS.resume && !running ? 'كمّل القناة' : 'نزّل القناة كلها');
     chanBtn.classList.toggle('on', chan || armedCh);
   }
 
@@ -353,7 +353,9 @@ module.exports = function initEmbed(rules) {
       if (blocked) { why = blocked; break; }
       const n = asGather();
       if (n > last) { last = n; stalls = 0; } else stalls++;
-      asStatus('لقيت ' + n + ' فيديو لحد دلوقتي… بنزل لتحت');
+      try { for (const card of (R.cards() || [])) attach(card); } catch {}
+      refreshMain(); // same tick as the note, so the two numbers never disagree
+      asStatus('بنزل لتحت وبعدّ الفيديوهات…'); // the count lives on the main button only
       if (stalls >= 3) { end = true; break; }
       const cards = allButtons();
       const lastCard = cards.length ? cards[cards.length - 1] : null;
@@ -411,9 +413,9 @@ module.exports = function initEmbed(rules) {
   }
 
   function asButtons() {
-    const a = bar.txt('chevron', 'لآخر الصفحة', 'ينزل لآخر الصفحة لوحده ويعدّ الفيديوهات', () => asToggle('scroll'));
+    const a = bar.txt('to-end', 'لآخر الصفحة', 'ينزل لآخر الصفحة لوحده ويعدّ الفيديوهات', () => asToggle('scroll'));
     a.id = 'mg-autoscroll'; a.style.display = 'none';
-    const c = bar.txt('download', 'نزّل القناة كلها', 'ينزل لآخر الحساب وينزّل كل اللي مانزلش قبل كده، بنفس الترتيب', () => asToggle('channel'));
+    const c = bar.txt('list-down', 'نزّل القناة كلها', 'ينزل لآخر الحساب وينزّل كل اللي مانزلش قبل كده، بنفس الترتيب', () => asToggle('channel'));
     c.id = 'mg-channel'; c.style.display = 'none';
     return [a, c];
   }
@@ -547,8 +549,8 @@ module.exports = function initEmbed(rules) {
       document.documentElement.classList.toggle('mg-hide-btns', !listing);
       let open = null;
       try { open = R.current(); } catch {}
-      refreshMain();
       if (listing) { for (const card of (R.cards() || [])) attach(card); }
+      refreshMain(); // after attaching, so the count matches what's on the page
       if (R.rescue) updateRescue(listing);
       if (R.autoScroll) asSync(listing);
       R.onTick();

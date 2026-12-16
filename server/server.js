@@ -940,7 +940,9 @@ function ytdlpDownload(ytdlpUrl, outputDir, downloadId, title, quality, filename
       if (/No video formats found|There is no video|Requested format is not available/i.test(stderrTail)) {
         return reject(new Error('NO_VIDEO_FORMATS'));
       }
-      reject(new Error(`yt-dlp exited with code ${code}`));
+      // Keep yt-dlp's own reason ("Video unavailable", "Private video"...) so the row can say why.
+      const why = (stderrTail.match(/ERROR:[^\r\n]*/g) || []).pop() || '';
+      reject(new Error(`yt-dlp exited with code ${code}` + (why ? ': ' + why : '')));
     });
 
     proc.on('error', (err) => {
@@ -984,7 +986,8 @@ function parseYtdlpProgress(line) {
     return {
       progress,
       speed: /\d/.test(match[3]) ? match[3] : '',
-      eta: /\d/.test(match[4]) ? match[4] : '',
+      // A fragment line's ETA is for that fragment only; the UI estimates the real one.
+      eta: !match[6] && /\d/.test(match[4]) ? match[4] : '',
     };
   }
   if (line.includes('has already been downloaded')) {
