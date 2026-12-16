@@ -1,23 +1,22 @@
 # Build Resources
 
-This directory holds icons + installer artwork used by electron-builder.
+Icons and installer artwork used by electron-builder.
 
-## Icon
+## The mark
 
-`icon.svg` is the source artwork. **electron-builder needs `icon.ico` for Windows**, not SVG.
+An arrow dropping into an open, cupped tray, in paper white (`#f6f5f1`) on a
+teal squircle (`#13978b` to `#0a6c64`). `icon.svg` is the large-size source.
 
-Convert it once:
+Sizes 40px and under use their own drawing (a shorter arrow with air above the
+cup) so the mark stays legible on the taskbar and in title bars. Every frame in
+`icon.ico` (16, 20, 24, 32, 40, 48, 64, 128, 256) is rendered at its exact
+size, not shrunk from the 512.
 
-1. Open `icon.svg` in any vector editor (Figma, Inkscape) or use an online converter.
-2. Export to PNG at 256×256.
-3. Convert PNG → ICO at https://convertio.co/png-ico/ (or `magick icon.png icon.ico` if you have ImageMagick).
-4. Save as `build/icon.ico`.
+The same files feed:
 
-Without `icon.ico`, electron-builder uses the default Electron icon — not branded but still functional.
+- `server/public/icon.ico` / `icon.png` (window icons), `favicon.png` (32px)
+- Android `mipmap-*` launchers, adaptive foregrounds (background `#0E8A7F`), splashes
+- `installerSidebar.bmp` (164x314) and `installerHeader.bmp` (150x57)
 
-## Optional artwork
-
-- `installerSidebar.bmp` — 164×314 BMP shown on the NSIS installer welcome page.
-- `installerHeader.bmp` — 150×57 BMP shown at the top of installer pages.
-
-Both optional. Without them, electron-builder uses defaults.
+The in-app mark (`.mark`, `#i-grab`) and the embed bar mark (`grab` in
+`preload-icons.js`) draw the same glyph with the `--brand` token.

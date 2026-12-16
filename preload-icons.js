@@ -11,6 +11,7 @@ const NS = 'http://www.w3.org/2000/svg';
 // path data per icon (a leading "M…" string = one <path>; arrays = several).
 const PATHS = {
   download: ['M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4', 'm7 10 5 5 5-5', 'M12 15V3'],
+  grab: ['M12 3.5v8', 'm8.8 8.4 3.2 3.2 3.2-3.2', 'M5.5 14.2v1.3a4 4 0 0 0 4 4h5a4 4 0 0 0 4-4v-1.3'],
   check: ['m5 12.5 4.5 4.5L19 7.5'],
   'check-square': ['m9 11 3 3L22 4', 'M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11'],
   folder: ['M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z'],

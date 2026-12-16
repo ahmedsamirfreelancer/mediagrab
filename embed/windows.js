@@ -91,7 +91,7 @@ function flushSession(partition) {
 
 function createWindow(key, p, url, { guest = false } = {}) {
   const win = new BrowserWindow({
-    icon: require('path').join(__dirname, '..', 'server', 'public', 'icon.png'),
+    icon: require('path').join(__dirname, '..', 'server', 'public', process.platform === 'win32' ? 'icon.ico' : 'icon.png'),
     width: p.width || 1200,
     height: p.height || 880,
     title: guest ? `${p.title} (زائر — من غير تسجيل دخول)` : p.title,
