@@ -821,9 +821,10 @@
     segSet($('#quality-seg'), (b) => b.dataset.q === state.settings.quality);
   }
 
+  const LOGIN_PRE = { instagram: 'ig', facebook: 'fb', tiktok: 'tt' };
   async function refreshLogin(site) {
     const api = window.electronAPI && window.electronAPI[site];
-    const pre = site === 'instagram' ? 'ig' : 'fb';
+    const pre = LOGIN_PRE[site];
     if (!api) return;
     try {
       const { loggedIn, cookiesFile } = await api.status();
@@ -838,7 +839,7 @@
 
   function bindLogin(site, label) {
     const api = () => window.electronAPI && window.electronAPI[site];
-    const pre = site === 'instagram' ? 'ig' : 'fb';
+    const pre = LOGIN_PRE[site];
     const btn = $(`#${pre}-login-btn`);
     btn.addEventListener('click', async () => {
       if (!api()) return;
@@ -896,6 +897,7 @@
     saveSettings();
     refreshLogin('instagram');
     refreshLogin('facebook');
+    refreshLogin('tiktok');
     dom.settingsModal.classList.remove('hidden');
     $('#settings-close').focus();
   }
@@ -1016,6 +1018,7 @@
     $('#output-dir-pick').addEventListener('click', pickBaseFolder);
     bindLogin('instagram', 'إنستجرام');
     bindLogin('facebook', 'فيسبوك');
+    bindLogin('tiktok', 'تيك توك');
 
     applyTheme(document.documentElement.getAttribute('data-theme') || 'light', false);
     try {

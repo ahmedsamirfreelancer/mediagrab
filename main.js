@@ -480,6 +480,20 @@ async function persistTiktokCookies() {
 }
 
 ipcMain.handle('embed:ttLoggedIn', () => isTiktokLoggedIn().catch(() => false));
+// Settings «الحسابات» row (same shape as Instagram/Facebook).
+ipcMain.handle('tiktok:status', async () => {
+  const loggedIn = await isTiktokLoggedIn().catch(() => false);
+  const file = getTtCookiesFilePath();
+  return { loggedIn, cookiesFile: fs.existsSync(file) ? file : null };
+});
+ipcMain.handle('tiktok:login', () => openTiktokLoginWindow());
+ipcMain.handle('tiktok:logout', async () => {
+  const ses = session.fromPartition(TT_SESSION_PARTITION);
+  await ses.clearStorageData({ storages: ['cookies', 'localstorage', 'indexdb', 'serviceworkers'] });
+  try { fs.unlinkSync(getTtCookiesFilePath()); } catch {}
+  ttAutoPullDone = true; // don't let the auto-puller drag the browser login straight back in
+  return { success: true };
+});
 
 async function isTiktokLoggedIn() {
   const ses = session.fromPartition(TT_SESSION_PARTITION);
