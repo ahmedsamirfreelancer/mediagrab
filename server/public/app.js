@@ -832,7 +832,8 @@
       const s = $(`#${pre}-login-status`);
       s.textContent = on ? 'متسجّل' : 'مش متسجّل';
       s.classList.toggle('on', on);
-      $(`#${pre}-login-btn`).textContent = on ? 'سجّل تاني' : 'سجّل دخول';
+      $(`#${pre}-login-btn`).textContent = 'سجّل دخول';
+      $(`#${pre}-login-btn`).classList.toggle('hidden', on);
       $(`#${pre}-logout-btn`).classList.toggle('hidden', !on);
     } catch (e) { console.warn('[ui] login status', e); }
   }
@@ -910,6 +911,21 @@
     const dark = t === 'dark';
     const b = $('#theme-btn');
     b.setAttribute('aria-pressed', String(dark));
+    syncThemeSeg();
+  }
+  // الإعدادات ⇐ الشكل: فاتح · غامق · زي الجهاز (يرجّع «يمشي مع ويندوز» بعد ما اتداس على القمر)
+  function savedTheme() { try { return localStorage.getItem('mg-look2'); } catch (e) { return null; } }
+  function syncThemeSeg() {
+    const box = $('#theme-seg'); if (!box) return;
+    const cur = savedTheme() || 'auto';
+    for (const x of box.children) { const on = x.dataset.t === cur; x.classList.toggle('on', on); x.setAttribute('aria-checked', String(on)); }
+  }
+  function pickTheme(t) {
+    if (t === 'auto') {
+      try { localStorage.removeItem('mg-look2'); } catch (e) { console.warn('[ui] storage', e); }
+      let dark = false; try { dark = matchMedia('(prefers-color-scheme: dark)').matches; } catch (e) {}
+      applyTheme(dark ? 'dark' : 'light', false);
+    } else applyTheme(t);
   }
 
   /* ─── Image search ────────────────────────────────────────────────────────
@@ -1026,6 +1042,7 @@
       mq.addEventListener('change', (e) => { let saved = null; try { saved = localStorage.getItem('mg-look2'); } catch (err) {} if (!saved) applyTheme(e.matches ? 'dark' : 'light', false); });
     } catch (e) { console.warn('[ui] theme', e); }
     $('#theme-btn').addEventListener('click', () => applyTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark'));
+    seg($('#theme-seg'), (b) => pickTheme(b.dataset.t));
 
     bindImageSearch();
     bindFolderPicker();

@@ -211,14 +211,22 @@
         <div class="field">
           <span class="cap">الجودة</span>
           <div class="seg full" id="quality-seg">
-            <button type="button" data-q="best">عالية</button>
-            <button type="button" data-q="720">متوسطة</button>
-            <button type="button" data-q="480">صغيرة</button>
+            <button type="button" data-q="best" data-tip="أعلى جودة الموقع بيوفّرها">عالية</button>
+            <button type="button" data-q="720" data-tip="720p · ملف أصغر بكتير">متوسطة</button>
+            <button type="button" data-q="480" data-tip="480p · أخف ملف">صغيرة</button>
           </div>
         </div>
         <div class="field">
           <span class="cap">الفولدر الأساسي</span>
           <div class="path-row"><span class="path-text" dir="rtl"><bdi id="output-dir-text" dir="ltr"></bdi></span><button class="btn btn-secondary btn-sm desk-only" id="output-dir-pick" type="button">غيّر</button></div>
+        </div>
+        <div class="field">
+          <span class="cap">الشكل</span>
+          <div class="seg full" id="theme-seg" role="radiogroup" aria-label="الشكل">
+            <button type="button" data-t="light" role="radio">فاتح</button>
+            <button type="button" data-t="dark" role="radio">غامق</button>
+            <button type="button" data-t="auto" role="radio" data-tip="بيمشي مع ويندوز">زي الجهاز</button>
+          </div>
         </div>
         <div class="field desk-only">
           <span class="cap">الحسابات</span>
