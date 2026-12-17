@@ -128,8 +128,9 @@
           <button class="on" data-src="fb" type="button"><svg class="i" aria-hidden="true"><use href="#i-facebook"/></svg>فيسبوك</button>
           <button data-src="tt" type="button" class="desk-only"><svg class="i" aria-hidden="true"><use href="#i-tiktok"/></svg>تيك توك</button>
         </div>
-        <div class="chips" id="ads-chips" aria-label="كلمات جاهزة"></div>
       </div>
+      <!-- 17/12: الكلمات الجاهزة في سطر لوحدها باسمها (كانت لازقة في زرار المصدر في نفس السطر ومن غير عنوان) -->
+      <div class="chips-row"><span class="chips-lbl" id="ads-chips-lbl">كلمات جاهزة</span><div class="chips" id="ads-chips" aria-labelledby="ads-chips-lbl"></div></div>
       <div class="filters">
         <label class="fld"><span>الدولة</span><select id="ads-country">
           <option value="EG" selected>مصر</option><option value="SA">السعودية</option><option value="AE">الإمارات</option><option value="KW">الكويت</option><option value="QA">قطر</option><option value="MA">المغرب</option><option value="US">أمريكا</option><option value="GB">بريطانيا</option><option value="CA">كندا</option><option value="AU">أستراليا</option><option value="DE">ألمانيا</option><option value="FR">فرنسا</option><option value="ES">إسبانيا</option><option value="ALL">كل الدول</option>

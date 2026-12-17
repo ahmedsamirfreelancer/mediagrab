@@ -170,7 +170,9 @@ kbd{font:inherit;font-size:12px;direction:ltr;display:inline-block;line-height:1
 .ads{display:flex;flex-direction:column;gap:14px;padding-top:5vh}
 .ads-row{display:flex;align-items:center;gap:10px;min-width:0}
 .ads-row .seg{flex:none}
-.ads-row .chips{flex:1;min-width:0;padding-bottom:2px}
+.chips-row{display:flex;align-items:center;gap:10px;min-width:0;margin-top:2px}
+.chips-row .chips{flex:1;min-width:0}
+.chips-lbl{flex:none;font-size:13px;color:var(--mute);white-space:nowrap}
 .chips{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 6px;scrollbar-width:none;-webkit-mask-image:linear-gradient(to left,#000 88%,transparent);mask-image:linear-gradient(to left,#000 88%,transparent)}
 .chips::-webkit-scrollbar{display:none}
 .chip{flex:none;height:30px;padding:0 12px;border-radius:999px;background:var(--surface);border:1px solid var(--line);color:var(--ink-2);font-size:13px}
