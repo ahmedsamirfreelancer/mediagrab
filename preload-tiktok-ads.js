@@ -29,11 +29,18 @@ const { svgIcon } = require('./preload-icons.js');
   let chosen = null, baseDir = '';
   function folder() { return (chosen !== null ? chosen : urlFolder()).trim(); }
 
+  // One slim message under our toolbar (never over it or the page's own header), one at a time, newer replaces older.
   function toast(msg, bg) {
-    let t = document.getElementById('mg-tt-toast');
-    if (!t) { t = document.createElement('div'); t.id = 'mg-tt-toast'; t.style.cssText = 'position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:2147483647;color:#f6f5f1;padding:11px 16px;border-radius:12px;font:600 13px/1.4 \'Segoe UI\',system-ui,Tahoma;direction:rtl;box-shadow:0 18px 40px -12px rgba(0,0,0,.5)'; document.documentElement.appendChild(t); }
-    t.style.background = '#17161a'; t.style.borderInlineStart = '3px solid ' + (bg === '#b91c1c' ? '#f08a82' : '#35c3b4'); t.textContent = msg; t.style.display = 'block';
-    clearTimeout(t._h); t._h = setTimeout(() => { t.style.display = 'none'; }, 2500);
+    const bad = bg === '#b91c1c';
+    let t = document.getElementById('mg-msg');
+    if (!t) { t = document.createElement('div'); t.id = 'mg-msg'; t.setAttribute('role', 'status'); (document.body || document.documentElement).appendChild(t); }
+    const tb = document.getElementById('mg-toolbar');
+    const top = (tb ? Math.round(tb.getBoundingClientRect().bottom) : 0) + 6;
+    t.style.cssText = 'position:fixed;top:' + top + 'px;left:50%;transform:translateX(-50%);z-index:2147483646;max-width:min(420px,calc(100vw - 24px));background:#fff;color:#17161a;'
+      + 'padding:5px 14px;border-radius:999px;font:600 13px/1.5 \'Segoe UI\',system-ui,Tahoma,sans-serif;box-shadow:0 6px 20px -6px rgba(0,0,0,.28);direction:rtl;pointer-events:none;'
+      + 'border:1px solid #d6d2c9;border-inline-start:3px solid ' + (bad ? '#bf352e' : '#087269') + ';display:block;';
+    t.textContent = msg;
+    clearTimeout(t._h); t._h = setTimeout(() => { t.style.display = 'none'; }, 2400);
   }
 
   // Smallest ancestor that is a whole ad card (video + some text, not the whole grid).

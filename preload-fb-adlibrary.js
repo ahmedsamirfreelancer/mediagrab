@@ -60,17 +60,19 @@ const bar = require('./embed/bar.js');
     } catch { return false; }
   }
 
+  // One slim message under our toolbar (never over it or the page's own header), one at a time, newer replaces older.
   function toast(msg, bg) {
     const bad = bg === '#b91c1c';
-    const t = document.createElement('div');
+    let t = document.getElementById('mg-msg');
+    if (!t) { t = document.createElement('div'); t.id = 'mg-msg'; t.setAttribute('role', 'status'); (document.body || document.documentElement).appendChild(t); }
+    const tb = document.getElementById('mg-toolbar');
+    const top = (tb ? Math.round(tb.getBoundingClientRect().bottom) : 0) + 6;
+    t.style.cssText = 'position:fixed;top:' + top + 'px;left:50%;transform:translateX(-50%);z-index:2147483646;max-width:min(420px,calc(100vw - 24px));background:#fff;color:#17161a;'
+      + 'padding:5px 14px;border-radius:999px;font:600 13px/1.5 \'Segoe UI\',system-ui,Tahoma,sans-serif;box-shadow:0 6px 20px -6px rgba(0,0,0,.28);direction:rtl;pointer-events:none;'
+      + 'border:1px solid #d6d2c9;border-inline-start:3px solid ' + (bad ? '#bf352e' : '#087269') + ';display:block;';
     t.textContent = msg;
-    t.style.cssText = 'position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:2147483647;background:#17161a;color:#f6f5f1;'
-      + 'padding:11px 16px;border-radius:12px;font:600 13px/1.4 \'Segoe UI\',system-ui,Tahoma,sans-serif;box-shadow:0 18px 40px -12px rgba(0,0,0,.5);direction:rtl;'
-      + 'border-inline-start:3px solid ' + (bad ? '#f08a82' : '#35c3b4') + ';';
-    document.body.appendChild(t);
-    setTimeout(() => { try { t.remove(); } catch {} }, 2400);
+    clearTimeout(t._h); t._h = setTimeout(() => { t.style.display = 'none'; }, 2400);
   }
-
 
   // Decode a Facebook l.php redirect (l.facebook.com/l.php?u=ENCODED) to the
   // real landing URL. Pass-through for already-direct links.

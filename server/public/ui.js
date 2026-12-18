@@ -38,17 +38,77 @@
     return b;
   }
 
-  /* toasts: dark pill at the bottom centre, three at most */
+  /* Messages (18/12). One component, three places:
+   *   default            one slim slot under the header (#toast-container), one at a time, newer replaces older
+   *   {near:true|el}     next to the button that was just pressed (or the given element); falls back to the slot
+   *   {field:el}         red outline on the field + one short line under it
+   *   opts.tick:true     a tiny check beside the element, gone in ~1.2s (no box)  */
+  let lastBtn = null, lastBtnAt = 0;
+  document.addEventListener('pointerdown', (e) => { const b = e.target.closest && e.target.closest('button,[role=button],a'); if (b) { lastBtn = b; lastBtnAt = Date.now(); } }, true);
+  document.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { const b = document.activeElement; if (b && b !== document.body) { lastBtn = b; lastBtnAt = Date.now(); } } }, true);
   const TOAST_ICON = { success: 'check', error: 'alert', warning: 'alert', info: 'info' };
-  function toast(message, type = 'info', duration = 4000, actions = []) {
+  let slotTimer = null, noteEl = null, noteTimer = null, noteFor = null;
+  function clearNote() {
+    clearTimeout(noteTimer);
+    if (noteEl) { noteEl.remove(); noteEl = null; }
+    if (noteFor) { noteFor.classList.remove('fld-err'); noteFor.removeAttribute('aria-invalid'); noteFor = null; }
+  }
+  function inHeader(e) { return !!(e && e.closest && e.closest('#top,.update-bar')); }
+  function pickAnchor(o) {
+    if (!o) return null;
+    let a = o.field || (o.near && o.near !== true ? o.near : null) || (o.near === true && Date.now() - lastBtnAt < 5000 ? lastBtn : null) || o.tick;
+    if (a === true) a = (Date.now() - lastBtnAt < 5000 ? lastBtn : null);
+    return a && a.isConnected && a.getBoundingClientRect().width ? a : null;
+  }
+  function placeNote(n, a) {
+    const r = a.getBoundingClientRect();
+    const vw = document.documentElement.clientWidth;
+    const w = n.offsetWidth, h = n.offsetHeight;
+    const tb = document.getElementById('top');
+    const topMin = tb ? tb.getBoundingClientRect().bottom + 2 : 0;
+    let x = r.left + r.width / 2 - w / 2;
+    x = Math.max(8, Math.min(x, vw - w - 8));
+    let y = r.bottom + 4;
+    if (y + h > innerHeight - 6) y = Math.max(topMin, r.top - h - 4);
+    n.style.left = x + 'px';
+    n.style.top = y + 'px';
+  }
+  function toast(message, type = 'info', duration = 4000, actions = [], opts) {
+    const anchor = pickAnchor(opts);
+    if (anchor && !inHeader(anchor) && !(actions && actions.length)) return inlineNote(anchor, message, type, duration, opts);
+    return slotToast(message, type, duration, actions);
+  }
+  function inlineNote(a, message, type, duration, opts) {
+    clearNote();
+    const isField = !!(opts && opts.field) && type !== 'success';
+    const n = el('div', 'note ' + (isField ? 'note-field ' : '') + type);
+    n.setAttribute('role', type === 'error' ? 'alert' : 'status');
+    n.dir = 'auto';
+    if (opts && opts.tick) n.classList.add('note-tick');
+    const ic = el('span', 'note-ic'); ic.appendChild(icon(TOAST_ICON[type] || 'info'));
+    n.append(ic);
+    if (!(opts && opts.tick)) n.append(el('span', 'note-msg', message));
+    else n.setAttribute('aria-label', message);
+    const bm = a.closest && a.closest('.box') ? document.getElementById('box-msg') : null;
+    if (bm) { n.classList.add('note-in'); bm.replaceChildren(n); } else { document.body.appendChild(n); }
+    noteEl = n;
+    if (!bm) placeNote(n, a);
+    if (isField) { a.classList.add('fld-err'); a.setAttribute('aria-invalid', 'true'); noteFor = a; }
+    const ms = opts && opts.tick ? 1200 : Math.min(duration, 3500);
+    noteTimer = setTimeout(() => { n.classList.add('note-out'); setTimeout(() => { if (noteEl === n) clearNote(); else n.remove(); }, 200); }, ms);
+    return n;
+  }
+  function slotToast(message, type, duration, actions) {
     const box = document.getElementById('toast-container');
     if (!box) return;
-    while (box.children.length >= 3) box.firstChild.remove();
+    clearTimeout(slotTimer);
+    box.replaceChildren();
     const t = el('div', 'toast ' + type);
     t.setAttribute('role', type === 'error' ? 'alert' : 'status');
     const ic = el('span', 'toast-icon');
     ic.appendChild(icon(TOAST_ICON[type] || 'info'));
     t.append(ic, el('span', 'toast-msg', message));
+    t.firstChild.nextSibling.dir = 'auto';
     if (actions && actions.length) {
       const row = el('div', 'toast-actions');
       for (const a of actions) {
@@ -64,10 +124,11 @@
       t.appendChild(row);
     }
     box.appendChild(t);
-    let timer = setTimeout(dismiss, duration);
-    t.addEventListener('mouseenter', () => clearTimeout(timer));
-    t.addEventListener('mouseleave', () => { timer = setTimeout(dismiss, 1800); });
+    slotTimer = setTimeout(dismiss, duration);
+    t.addEventListener('mouseenter', () => clearTimeout(slotTimer));
+    t.addEventListener('mouseleave', () => { slotTimer = setTimeout(dismiss, 1800); });
     function dismiss() {
+      clearTimeout(slotTimer);
       t.classList.add('toast-out');
       setTimeout(() => t.remove(), 220);
     }

@@ -71,6 +71,7 @@
       <button class="icon-btn" id="settings-btn" type="button" data-tip="الإعدادات" aria-label="الإعدادات"><svg class="i" aria-hidden="true"><use href="#i-settings"/></svg></button>
     </div>
   </header>
+  <div id="toast-container" aria-live="polite"></div>
 
   <main class="page" id="page">
     <!-- The one box. A video link downloads; anything else opens the real site
@@ -82,6 +83,7 @@
         <button class="icon-btn desk-only" id="img-search-btn" type="button" data-tip="دوّر بصورة (أو الصق صورة في أي مكان)" aria-label="دوّر بصورة"><svg class="i" aria-hidden="true"><use href="#i-image"/></svg></button>
         <button class="btn btn-primary btn-go" id="go-btn" type="button"><svg class="i" aria-hidden="true"><use href="#i-download" id="go-icon"/></svg><span id="go-label">نزّل</span></button>
       </div>
+      <div class="box-msg" id="box-msg" aria-live="polite"></div>
       <div class="box-meta">
         <div class="sites" id="badges" role="radiogroup" aria-label="الكلمة بتتدوّر فين">
           <button class="site" data-platform="tiktok" type="button" role="radio" aria-checked="false"><svg class="i" aria-hidden="true"><use href="#i-tiktok"/></svg>تيك توك</button>
@@ -198,7 +200,6 @@
     </section>
   </main>
 
-  <div id="toast-container" aria-live="polite"></div>
 
   <!-- Settings: applies as you change it, no save step -->
   <div id="settings-modal" class="modal-overlay hidden">

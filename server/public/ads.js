@@ -6,6 +6,7 @@
 (function () {
   'use strict';
   const { el, toast, seg, segSet, enhanceSelect, busy } = window.MGUI;
+const toastN = (m, t, ms) => toast(m, t, ms, [], { near: true });
   const $ = (id) => document.getElementById(id);
 
   const AR = ['اطلب دلوقتي', 'شحن مجاني', 'الدفع عند الاستلام', 'لفترة محدودة', 'الكمية محدودة', 'خصم النهارده', 'توصيل لكل المحافظات', 'أصلي ومضمون', 'مصحف', 'كتب إسلامية', 'ألعاب أطفال', 'أدوات مطبخ', 'أدوات منزلية', 'أحذية', 'شنط', 'مجات', 'بوسترات', 'تيشيرتات'];
@@ -72,13 +73,13 @@
     const country = $('ads-country').value || 'EG';
     const base = ctx.base();
     if (src() === 'tt') {
-      if (!fb || !fb.openTikTokAds) return toast('مكتبة تيك توك على الكمبيوتر بس', 'warning');
+      if (!fb || !fb.openTikTokAds) return toastN('مكتبة تيك توك على الكمبيوتر بس', 'warning');
       const g = (id) => ($(id) || {}).value || '';
       busy($('ads-open-btn'));
       fb.openTikTokAds({ query, country, period: g('ttads-period'), objective: g('ttads-objective'), like: g('ttads-like'), sort: g('ttads-sort'), lang: g('ttads-lang'), base });
       return;
     }
-    if (!fb || !fb.openAdLibrary) return toast('مكتبة الإعلانات مش متاحة هنا', 'warning');
+    if (!fb || !fb.openAdLibrary) return toastN('مكتبة الإعلانات مش متاحة هنا', 'warning');
     busy($('ads-open-btn'));
     fb.openAdLibrary({
       query, country, base,

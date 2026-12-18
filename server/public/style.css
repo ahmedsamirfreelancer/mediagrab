@@ -43,7 +43,7 @@ button:disabled{cursor:default}
 .seg.full>button{flex:1}
 
 /* ── page ───────────────────────────────────────────── */
-.page{max-width:780px;margin:0 auto;padding:28px 20px 72px;display:flex;flex-direction:column;gap:28px}
+.page{max-width:780px;margin:0 auto;padding:40px 20px 72px;display:flex;flex-direction:column;gap:28px}
 .hero{min-width:0;display:flex;flex-direction:column;gap:14px;padding-top:5vh}
 .hero-title{font-size:30px;font-weight:700;letter-spacing:-.015em;line-height:1.3;text-align:center;margin-bottom:6px}
 .hero-title em{font-style:normal;color:var(--acc)}
@@ -271,23 +271,34 @@ kbd{font:inherit;font-size:12px;direction:ltr;display:inline-block;line-height:1
 .inline-field input{flex:1;min-width:0;height:var(--h);padding:0 12px;border:1px solid var(--line-3);border-radius:var(--r);background:var(--surface);outline:none}
 .inline-field input:focus{border-color:var(--acc);box-shadow:var(--ring)}
 
-/* ── toasts + update bar ───────────────────────────── */
-#toast-container{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:2000;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none;width:max-content;max-width:calc(100vw - 24px)}
-.toast{display:flex;align-items:center;gap:10px;min-height:44px;max-width:540px;padding:6px;padding-inline:14px 6px;background:var(--ink);color:var(--bg);border-radius:12px;box-shadow:var(--sh-3);font-size:14px;pointer-events:auto;animation:rise .2s var(--ease)}
-.toast.toast-out{opacity:0;transform:translateY(6px);transition:opacity .2s,transform .2s}
-.toast-icon{display:inline-flex}
-.toast-icon .i{width:17px;height:17px}
-.toast.success .toast-icon{color:#5fd6c8}
-.toast.error .toast-icon{color:#ff9d95}
-.toast.warning .toast-icon{color:#f3c77a}
-:root[data-theme="dark"] .toast.success .toast-icon{color:var(--acc-h)}
-:root[data-theme="dark"] .toast.error .toast-icon{color:var(--bad)}
-:root[data-theme="dark"] .toast.warning .toast-icon{color:#8a5a0a}
-.toast-msg{flex:1;min-width:0;overflow-wrap:anywhere;padding-block:4px}
-.toast-actions{display:flex;gap:2px}
-.toast-action{height:32px;padding:0 10px;border-radius:8px;color:inherit;font-weight:700;font-size:13px;white-space:nowrap}
-.toast-action:hover{background:color-mix(in srgb,var(--bg) 16%,transparent)}
-.update-bar{position:sticky;top:0;z-index:60;display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;min-height:44px;padding:6px 16px;background:var(--ink);color:var(--bg);font-size:14px;font-weight:500}
+/* ── messages (18/12): one slim slot under the header · notes beside the pressed button · field errors ── */
+#toast-container{position:sticky;top:var(--top-h,60px);z-index:49;height:0;pointer-events:none;display:flex;justify-content:center}
+.toast{position:absolute;top:6px;display:flex;align-items:center;gap:8px;min-height:32px;max-width:min(540px,calc(100vw - 24px));padding:2px 12px;padding-inline-end:4px;background:var(--surface);color:var(--ink);border:1px solid var(--line-2);border-radius:999px;box-shadow:var(--sh-2);font-size:13px;pointer-events:auto;animation:rise .18s var(--ease)}
+.toast.toast-out{opacity:0;transition:opacity .2s}
+.toast-icon{display:inline-flex;flex:none}
+.toast-icon .i{width:15px;height:15px}
+.toast.success .toast-icon,.note.success .note-ic{color:var(--acc)}
+.toast.error .toast-icon,.note.error .note-ic{color:var(--bad)}
+.toast.warning .toast-icon,.note.warning .note-ic{color:var(--warn)}
+.toast.info .toast-icon,.note.info .note-ic{color:var(--mute)}
+.toast-msg{min-width:0;overflow-wrap:anywhere;padding-block:4px;line-height:1.5}
+.toast-actions{display:flex;gap:2px;flex:none}
+.toast-action{height:26px;padding:0 10px;border-radius:999px;color:var(--acc-ink);font-weight:700;font-size:13px;white-space:nowrap}
+.toast-action:hover{background:var(--acc-soft)}
+.toast:not(:has(.toast-actions)){padding-inline-end:14px}
+.note{position:fixed;z-index:70;display:inline-flex;align-items:center;gap:5px;max-width:min(300px,calc(100vw - 16px));padding:3px 10px;border-radius:999px;background:var(--surface);color:var(--ink);border:1px solid var(--line-2);box-shadow:var(--sh-2);font-size:12.5px;line-height:1.5;pointer-events:none;animation:rise .16s var(--ease)}
+.box-msg{display:flex;justify-content:flex-start;min-height:18px;margin-top:-14px;pointer-events:none}
+.note.note-in{position:static;box-shadow:none;border-color:transparent;background:none;padding:0 4px;animation:none}
+.note-ic{display:inline-flex;flex:none}
+.note-ic .i{width:14px;height:14px}
+.note-msg{min-width:0;overflow-wrap:anywhere}
+.note.note-out{opacity:0;transition:opacity .2s}
+.note-tick{padding:2px;background:none;border:0;box-shadow:none}
+.note-field{background:none;border:0;box-shadow:none;padding:0 4px;color:var(--bad);font-weight:500}
+.note-field.warning{color:var(--warn)}
+.fld-err{outline:2px solid var(--bad)!important;outline-offset:-1px}
+@media (prefers-reduced-motion:reduce){.toast,.note{animation:none}}
+.update-bar{position:relative;z-index:60;display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;min-height:44px;padding:6px 16px;background:var(--ink);color:var(--bg);font-size:14px;font-weight:500}
 .update-bar .btn{height:30px;font-size:13px}
 .update-bar .btn-ghost{color:var(--bg);opacity:.8}
 .update-bar .btn-ghost:hover{background:color-mix(in srgb,var(--bg) 14%,transparent);color:var(--bg);opacity:1}
@@ -305,7 +316,7 @@ html.os-android .desk-only,html.os-android #ads-seg{display:none!important}
   .brand b{display:none}
   .top>.seg{justify-self:center}
   .seg>button{padding:0 12px}
-  .page{padding:12px 12px 56px;gap:22px}
+  .page{padding:44px 12px 56px;gap:22px}
   .hero{padding-top:10px}
   .hero-title{font-size:22px}
   .ads{padding-top:10px}
@@ -345,9 +356,9 @@ html.os-android .desk-only,html.os-android #ads-seg{display:none!important}
 /* iPhone (16/12): safe areas with viewport-fit=cover · dynamic viewport height · bottom toasts above the home indicator */
 body{min-height:100dvh}
 .top{height:calc(60px + env(safe-area-inset-top,0px));padding-top:env(safe-area-inset-top,0px);padding-inline:max(20px,env(safe-area-inset-right,0px)) max(20px,env(safe-area-inset-left,0px))}
-#toast-container{bottom:calc(20px + env(safe-area-inset-bottom,0px))}
+:root{--top-h:calc(60px + env(safe-area-inset-top,0px))}
 .modal-overlay{padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
-@media (max-width:720px){.top{height:calc(56px + env(safe-area-inset-top,0px));padding-inline:max(12px,env(safe-area-inset-right,0px)) max(12px,env(safe-area-inset-left,0px))}}
+@media (max-width:720px){:root{--top-h:calc(56px + env(safe-area-inset-top,0px))}.top{height:calc(56px + env(safe-area-inset-top,0px));padding-inline:max(12px,env(safe-area-inset-right,0px)) max(12px,env(safe-area-inset-left,0px))}}
 /* details pass (DETAILS-STANDARD §2/§9): page bottom clears the home indicator, sheets don't scroll the page behind, no double-tap delay */
 .page{padding-bottom:max(56px,calc(24px + env(safe-area-inset-bottom,0px)))}
 .modal-overlay{overscroll-behavior:contain}

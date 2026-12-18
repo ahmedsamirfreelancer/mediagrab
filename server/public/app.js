@@ -13,6 +13,9 @@
   // the one counting formatter (DETAILS-STANDARD §8): 1 دقيقة · 2 دقيقتين · 3–10 دقايق · 11+ دقيقة
   const arN = (n, one, two, few, many) => { n = +n || 0; const a = Math.abs(n) % 100; return n === 1 ? one : n === 2 ? two : (a >= 3 && a <= 10) ? `${n} ${few}` : `${n} ${many}`; };
   const { el, icon, iconBtn, toast, ask, seg, segSet, busy } = window.MGUI;
+// message beside the button that was just pressed · or on the link box (outline + one line under it)
+const toastN = (m, t, ms) => toast(m, t, ms, [], { near: true });
+const toastF = (m, t, ms) => toast(m, t, ms, [], { field: document.querySelector('#launcher .box') });
   const $ = (sel) => document.querySelector(sel);
   const $$ = (sel) => document.querySelectorAll(sel);
 
@@ -154,7 +157,7 @@
 
   // One link → the list. A fresh id every time, so the same link twice is two rows.
   async function startDownload(url, info = {}) {
-    if (!isValidUrl(url)) return toast('اللينك ده مش مظبوط', 'warning');
+    if (!isValidUrl(url)) return toastF('اللينك ده مش مظبوط', 'warning');
     const id = generateId();
     const platform = info.platform || detectPlatform(url) || state.platform;
     addQueueItem({ id, title: info.title || url, thumbnail: info.thumbnail || '', url, platform, status: 'queued', progress: 0 });
@@ -228,7 +231,7 @@
     try {
       await apiCall(`/cancel/${id}`, null, 'POST');
       updateQueueItem(id, { status: 'cancelled' });
-    } catch (e) { toast('معرفناش نوقّفه', 'error'); }
+    } catch (e) { toastN('معرفناش نوقّفه', 'error'); }
   }
 
   /* ─── The box ─────────────────────────────────────────────────────────────
@@ -262,7 +265,7 @@
 
   function go() {
     const it = intent();
-    if (it.kind === 'empty') { dom.mainInput.focus(); return toast('الصق لينك أو اكتب كلمة', 'info', 2500); }
+    if (it.kind === 'empty') { dom.mainInput.focus(); return toastF('الصق لينك أو اكتب كلمة', 'info', 2500); }
     if (it.kind === 'many') {
       startBatchDownload(it.links.map((u) => { const k = detectPlatform(u) || state.platform; return { url: u, platform: k, title: nameFor(k, u) || u }; }));
       return clearBox();
@@ -275,10 +278,10 @@
 
   async function openPopup(key, opts = {}, btn = dom.goBtn) {
     const api = window.electronAPI && window.electronAPI.embed;
-    if (!api) return toast('فتح المواقع على الكمبيوتر والموبايل بس', 'warning');
+    if (!api) return toastN('فتح المواقع على الكمبيوتر والموبايل بس', 'warning');
     busy(btn);
     const r = await api.open(key, Object.assign({ base: currentBase() }, opts));
-    if (r && r.success === false) toast('الموقع مافتحش، اتأكد من النت', 'error');
+    if (r && r.success === false) toastN('الموقع مافتحش، اتأكد من النت', 'error');
   }
 
   function selectPlatform(key) {
@@ -477,7 +480,7 @@
       try {
         const r = await apiCall('/next-subfolder', { outputDir: currentBase(), prefix: '' });
         if (r && r.name) setSubfolder(r.name);
-      } catch (e) { console.warn('[ui] next-subfolder', e); toast('معرفناش نرقّم، اكتب اسم بإيدك', 'warning'); }
+      } catch (e) { console.warn('[ui] next-subfolder', e); toastN('معرفناش نرقّم، اكتب اسم بإيدك', 'warning'); }
       toggleFolderPop(false);
     });
     $('#folder-pick').addEventListener('click', () => { toggleFolderPop(false); pickBaseFolder(); });
@@ -496,7 +499,7 @@
   function openDir(dir) {
     const sh = window.electronAPI && window.electronAPI.shell;
     if (!sh) return;
-    sh.openPath(dir).then((d) => { if (d && d.success === false) toast('الفولدر لسه فاضي، هيتعمل أول ما ينزل فيه حاجة', 'info'); });
+    sh.openPath(dir).then((d) => { if (d && d.success === false) toastN('الفولدر لسه فاضي، هيتعمل أول ما ينزل فيه حاجة', 'info'); });
   }
 
   async function pickBaseFolder() {
@@ -754,13 +757,13 @@
       const d = await (await fetch('/api/file', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ filePath: cur.filePath }) })).json();
       if (!d.success) throw new Error('delete failed');
       removeRow(id);
-      toast('اتمسح', 'success', 2500);
-    } catch (e) { console.warn('[ui] delete', e); toast('معرفناش نمسحه', 'error'); }
+      toastN('اتمسح', 'success', 2500);
+    } catch (e) { console.warn('[ui] delete', e); toastN('معرفناش نمسحه', 'error'); }
   }
 
   function retryDownload(id) {
     const item = state.queue.get(id);
-    if (!item || !item.url) return toast('الصق اللينك تاني', 'warning');
+    if (!item || !item.url) return toastN('الصق اللينك تاني', 'warning');
     removeRow(id);
     if (item.batchOpts) return startBatchRaw([{ url: item.url, title: item.title, platform: item.platform, kind: item.kind }], item.batchOpts);
     startDownload(item.url, { title: item.title, platform: item.platform, thumbnail: item.thumbnail, downloadUrl: item.downloadUrl, hdDownloadUrl: item.hdDownloadUrl });
@@ -796,18 +799,18 @@
   async function stopAll() {
     const n = [...state.queue.values()].filter((q) => q.status === 'downloading' || q.status === 'queued').length;
     if (!n || !(await ask({ title: n === 1 ? 'توقّف التحميل؟' : `توقّف ${arN(n, 'التحميل', 'التحميلين', 'تحميلات', 'تحميل')}؟`, yes: 'وقّفهم', no: 'لأ', danger: true }))) return;
-    try { await apiCall('/cancel-all', null, 'POST'); } catch (e) { toast('معرفناش نوقّفهم', 'error'); }
+    try { await apiCall('/cancel-all', null, 'POST'); } catch (e) { toastN('معرفناش نوقّفهم', 'error'); }
   }
 
   function openDownloadedFile(p) {
     const sh = window.electronAPI && window.electronAPI.shell;
     if (!p || !sh) return;
-    sh.openPath(p).then((d) => { if (!d || !d.success) toast('الملف مش موجود مكانه', 'error'); }).catch(() => toast('الملف مش موجود مكانه', 'error'));
+    sh.openPath(p).then((d) => { if (!d || !d.success) toastN('الملف مش موجود مكانه', 'error'); }).catch(() => toastN('الملف مش موجود مكانه', 'error'));
   }
   function openDownloadedFolder(p) {
     const sh = window.electronAPI && window.electronAPI.shell;
     if (!p || !sh) return;
-    sh.showItemInFolder(p).then((d) => { if (!d || !d.success) toast('الفولدر مش موجود', 'error'); }).catch(() => toast('الفولدر مش موجود', 'error'));
+    sh.showItemInFolder(p).then((d) => { if (!d || !d.success) toastN('الفولدر مش موجود', 'error'); }).catch(() => toastN('الفولدر مش موجود', 'error'));
   }
 
   // ─── Settings: every change applies at once ─────────
@@ -847,8 +850,8 @@
       btn.disabled = true;
       try {
         const r = await api().login();
-        toast(r && r.success ? `اتسجّلت في ${label}` : 'الدخول ماكملش', r && r.success ? 'success' : 'warning');
-      } catch (e) { console.warn('[ui] login', e); toast('شباك الدخول مافتحش', 'error'); }
+        toastN(r && r.success ? `اتسجّلت في ${label}` : 'الدخول ماكملش', r && r.success ? 'success' : 'warning');
+      } catch (e) { console.warn('[ui] login', e); toastN('شباك الدخول مافتحش', 'error'); }
       btn.disabled = false;
       refreshLogin(site);
     });
@@ -954,14 +957,14 @@
       try {
         const jpg = await shrink(blob);
         const r = await api.reverseSearch(new Uint8Array(await jpg.arrayBuffer()), jpg.type);
-        if (!r || !r.success) return toast('البحث مافتحش، جرّب تاني', 'error');
+        if (!r || !r.success) return toastN('البحث مافتحش، جرّب تاني', 'error');
         close();
-        toast('النتايج بتفتح في كروم', 'success', 3000);
-      } catch (e) { console.warn('[ui] lens', e); toast('ده مش ملف صورة', 'error'); }
+        toastN('النتايج بتفتح في كروم', 'success', 3000);
+      } catch (e) { console.warn('[ui] lens', e); toastN('ده مش ملف صورة', 'error'); }
     }
     function searchLink(link) {
       const url = String(link || '').trim();
-      if (!/^https?:\/\//i.test(url)) return toast('الصق لينك صورة يبدأ بـ https', 'warning');
+      if (!/^https?:\/\//i.test(url)) return toastN('الصق لينك صورة يبدأ بـ https', 'warning');
       window.open('https://lens.google.com/uploadbyurl?url=' + encodeURIComponent(url));
       $('#lens-url').value = '';
       close();
