@@ -38,78 +38,52 @@
     return b;
   }
 
-  /* Messages (18/12). One component, three places:
-   *   default            one slim slot under the header (#toast-container), one at a time, newer replaces older
-   *   {near:true|el}     next to the button that was just pressed (or the given element); falls back to the slot
-   *   {field:el}         red outline on the field + one short line under it
-   *   opts.tick:true     a tiny check beside the element, gone in ~1.2s (no box)  */
-  let lastBtn = null, lastBtnAt = 0;
-  document.addEventListener('pointerdown', (e) => { const b = e.target.closest && e.target.closest('button,[role=button],a'); if (b) { lastBtn = b; lastBtnAt = Date.now(); } }, true);
-  document.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { const b = document.activeElement; if (b && b !== document.body) { lastBtn = b; lastBtnAt = Date.now(); } } }, true);
+  /* Messages (20/12). ONE place: a shared host fixed top-centre of the viewport (#toast-container[data-toast-host]).
+   * Newest on top, max 3, close x, success ~3s, error ~7s. The only exception is a field error: red outline + one line
+   * under the field itself (opts.field).  */
   const TOAST_ICON = { success: 'check', error: 'alert', warning: 'alert', info: 'info' };
-  let slotTimer = null, noteEl = null, noteTimer = null, noteFor = null;
+  const MAX_TOASTS = 3;
+  let noteEl = null, noteTimer = null, noteFor = null;
   function clearNote() {
     clearTimeout(noteTimer);
     if (noteEl) { noteEl.remove(); noteEl = null; }
     if (noteFor) { noteFor.classList.remove('fld-err'); noteFor.removeAttribute('aria-invalid'); noteFor = null; }
   }
-  function inHeader(e) { return !!(e && e.closest && e.closest('#top,.update-bar')); }
-  function pickAnchor(o) {
-    if (!o) return null;
-    let a = o.field || (o.near && o.near !== true ? o.near : null) || (o.near === true && Date.now() - lastBtnAt < 5000 ? lastBtn : null) || o.tick;
-    if (a === true) a = (Date.now() - lastBtnAt < 5000 ? lastBtn : null);
-    return a && a.isConnected && a.getBoundingClientRect().width ? a : null;
-  }
-  function placeNote(n, a) {
-    const r = a.getBoundingClientRect();
-    const vw = document.documentElement.clientWidth;
-    const w = n.offsetWidth, h = n.offsetHeight;
-    const tb = document.getElementById('top');
-    const topMin = tb ? tb.getBoundingClientRect().bottom + 2 : 0;
-    let x = r.left + r.width / 2 - w / 2;
-    x = Math.max(8, Math.min(x, vw - w - 8));
-    let y = r.bottom + 4;
-    if (y + h > innerHeight - 6) y = Math.max(topMin, r.top - h - 4);
-    n.style.left = x + 'px';
-    n.style.top = y + 'px';
-  }
   function toast(message, type = 'info', duration = 4000, actions = [], opts) {
-    const anchor = pickAnchor(opts);
-    if (anchor && !inHeader(anchor) && !(actions && actions.length)) return inlineNote(anchor, message, type, duration, opts);
-    return slotToast(message, type, duration, actions);
+    const f = opts && opts.field;
+    if (f && type !== 'success' && f.isConnected && f.getBoundingClientRect().width && !(actions && actions.length)) return inlineNote(f, message, type, duration);
+    return hostToast(message, type, duration, actions);
   }
-  function inlineNote(a, message, type, duration, opts) {
+  function inlineNote(a, message, type, duration) {
     clearNote();
-    const isField = !!(opts && opts.field) && type !== 'success';
-    const n = el('div', 'note ' + (isField ? 'note-field ' : '') + type);
-    n.setAttribute('role', type === 'error' ? 'alert' : 'status');
+    const n = el('div', 'note note-field ' + type);
+    n.setAttribute('role', 'alert');
     n.dir = 'auto';
-    if (opts && opts.tick) n.classList.add('note-tick');
     const ic = el('span', 'note-ic'); ic.appendChild(icon(TOAST_ICON[type] || 'info'));
-    n.append(ic);
-    if (!(opts && opts.tick)) n.append(el('span', 'note-msg', message));
-    else n.setAttribute('aria-label', message);
+    n.append(ic, el('span', 'note-msg', message));
     const bm = a.closest && a.closest('.box') ? document.getElementById('box-msg') : null;
-    if (bm) { n.classList.add('note-in'); bm.replaceChildren(n); } else { document.body.appendChild(n); }
+    if (bm) { n.classList.add('note-in'); bm.replaceChildren(n); } else { a.insertAdjacentElement('afterend', n); }
     noteEl = n;
-    if (!bm) placeNote(n, a);
-    if (isField) { a.classList.add('fld-err'); a.setAttribute('aria-invalid', 'true'); noteFor = a; }
-    const ms = opts && opts.tick ? 1200 : Math.min(duration, 3500);
-    noteTimer = setTimeout(() => { n.classList.add('note-out'); setTimeout(() => { if (noteEl === n) clearNote(); else n.remove(); }, 200); }, ms);
+    a.classList.add('fld-err'); a.setAttribute('aria-invalid', 'true'); noteFor = a;
+    noteTimer = setTimeout(() => { n.classList.add('note-out'); setTimeout(() => { if (noteEl === n) clearNote(); else n.remove(); }, 200); }, Math.min(duration, 5000));
     return n;
   }
-  function slotToast(message, type, duration, actions) {
+  function hostToast(message, type, duration, actions) {
     const box = document.getElementById('toast-container');
     if (!box) return;
-    clearTimeout(slotTimer);
-    box.replaceChildren();
+    box.querySelectorAll('.toast').forEach((o) => { if (o._msg === message && !o._gone) o._close(true); });
+    let timer = null, gone = false;
+    const hasActs = !!(actions && actions.length);
+    const ms = hasActs ? Math.max(duration, 6000) : type === 'error' ? 7000 : type === 'success' ? 3000 : Math.min(duration, 5000);
     const t = el('div', 'toast ' + type);
+    t._msg = message;
     t.setAttribute('role', type === 'error' ? 'alert' : 'status');
     const ic = el('span', 'toast-icon');
     ic.appendChild(icon(TOAST_ICON[type] || 'info'));
-    t.append(ic, el('span', 'toast-msg', message));
-    t.firstChild.nextSibling.dir = 'auto';
-    if (actions && actions.length) {
+    const m = el('span', 'toast-msg', message);
+    m.dir = 'auto';
+    t.append(ic, m);
+    if (hasActs) {
       const row = el('div', 'toast-actions');
       for (const a of actions) {
         const b = el('button', 'toast-action', a.label);
@@ -117,21 +91,33 @@
         b.addEventListener('click', (e) => {
           e.stopPropagation();
           try { a.onClick(); } catch (err) { console.error('[ui] toast action', err); }
-          dismiss();
+          close();
         });
         row.appendChild(b);
       }
       t.appendChild(row);
     }
-    box.appendChild(t);
-    slotTimer = setTimeout(dismiss, duration);
-    t.addEventListener('mouseenter', () => clearTimeout(slotTimer));
-    t.addEventListener('mouseleave', () => { slotTimer = setTimeout(dismiss, 1800); });
-    function dismiss() {
-      clearTimeout(slotTimer);
+    const x = el('button', 'toast-x');
+    x.type = 'button';
+    x.setAttribute('aria-label', 'اقفل');
+    x.appendChild(icon('x'));
+    x.addEventListener('click', (e) => { e.stopPropagation(); close(); });
+    t.appendChild(x);
+    function close(now) {
+      if (gone) return;
+      gone = true; t._gone = true;
+      clearTimeout(timer);
+      if (now) { t.remove(); return; }
       t.classList.add('toast-out');
-      setTimeout(() => t.remove(), 220);
+      setTimeout(() => t.remove(), 200);
     }
+    t._close = close;
+    box.prepend(t);
+    [...box.querySelectorAll('.toast')].filter((o) => !o._gone).slice(MAX_TOASTS).forEach((o) => o._close());
+    timer = setTimeout(close, ms);
+    t.addEventListener('mouseenter', () => clearTimeout(timer));
+    t.addEventListener('mouseleave', () => { timer = setTimeout(close, 1800); });
+    return t;
   }
 
   /* ask: the app's own confirm */
@@ -324,4 +310,5 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', tabbable); else tabbable();
 
   window.MGUI = { el, icon, iconBtn, toast, ask, seg, segSet, enhanceSelect, busy };
+  try { if (localStorage.getItem('qa-toast') === '1') window.__toast = toast; } catch (e) {}
 })();

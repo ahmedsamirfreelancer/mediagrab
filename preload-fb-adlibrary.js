@@ -64,7 +64,7 @@ const bar = require('./embed/bar.js');
   function toast(msg, bg) {
     const bad = bg === '#b91c1c';
     let t = document.getElementById('mg-msg');
-    if (!t) { t = document.createElement('div'); t.id = 'mg-msg'; t.setAttribute('role', 'status'); (document.body || document.documentElement).appendChild(t); }
+    if (!t) { t = document.createElement('div'); t.id = 'mg-msg'; t.setAttribute('data-toast-host', ''); t.setAttribute('role', 'status'); (document.body || document.documentElement).appendChild(t); }
     const tb = document.getElementById('mg-toolbar');
     const top = (tb ? Math.round(tb.getBoundingClientRect().bottom) : 0) + 6;
     t.style.cssText = 'position:fixed;top:' + top + 'px;left:50%;transform:translateX(-50%);z-index:2147483646;max-width:min(420px,calc(100vw - 24px));background:#fff;color:#17161a;'

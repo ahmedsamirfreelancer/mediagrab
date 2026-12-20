@@ -6,7 +6,7 @@
 (function () {
   'use strict';
   const { el, toast, seg, segSet, enhanceSelect, busy } = window.MGUI;
-const toastN = (m, t, ms) => toast(m, t, ms, [], { near: true });
+const toastN = (m, t, ms) => toast(m, t, ms);
   const $ = (id) => document.getElementById(id);
 
   const AR = ['اطلب دلوقتي', 'شحن مجاني', 'الدفع عند الاستلام', 'لفترة محدودة', 'الكمية محدودة', 'خصم النهارده', 'توصيل لكل المحافظات', 'أصلي ومضمون', 'مصحف', 'كتب إسلامية', 'ألعاب أطفال', 'أدوات مطبخ', 'أدوات منزلية', 'أحذية', 'شنط', 'مجات', 'بوسترات', 'تيشيرتات'];

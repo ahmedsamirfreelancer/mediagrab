@@ -271,9 +271,9 @@ kbd{font:inherit;font-size:12px;direction:ltr;display:inline-block;line-height:1
 .inline-field input{flex:1;min-width:0;height:var(--h);padding:0 12px;border:1px solid var(--line-3);border-radius:var(--r);background:var(--surface);outline:none}
 .inline-field input:focus{border-color:var(--acc);box-shadow:var(--ring)}
 
-/* ── messages (18/12): one slim slot under the header · notes beside the pressed button · field errors ── */
-#toast-container{position:sticky;top:var(--top-h,60px);z-index:49;height:0;pointer-events:none;display:flex;justify-content:center}
-.toast{position:absolute;top:6px;display:flex;align-items:center;gap:8px;min-height:32px;max-width:min(540px,calc(100vw - 24px));padding:2px 12px;padding-inline-end:4px;background:var(--surface);color:var(--ink);border:1px solid var(--line-2);border-radius:999px;box-shadow:var(--sh-2);font-size:13px;pointer-events:auto;animation:rise .18s var(--ease)}
+/* ── messages (20/12): ONE host, fixed top-centre · newest on top, max 3 · field errors stay beside the field ── */
+#toast-container{position:fixed;z-index:1200;top:calc(env(safe-area-inset-top,0px) + 12px);left:50%;transform:translateX(-50%);width:min(540px,calc(100vw - 24px));display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none;direction:rtl}
+.toast{display:flex;align-items:center;gap:8px;min-height:36px;min-width:min(200px,100%);max-width:100%;padding:2px 12px;padding-inline-end:4px;background:var(--surface);color:var(--ink);border:1px solid var(--line-2);border-radius:999px;box-shadow:var(--sh-2);font-size:13px;pointer-events:auto;animation:rise .18s var(--ease)}
 .toast.toast-out{opacity:0;transition:opacity .2s}
 .toast-icon{display:inline-flex;flex:none}
 .toast-icon .i{width:15px;height:15px}
@@ -281,20 +281,23 @@ kbd{font:inherit;font-size:12px;direction:ltr;display:inline-block;line-height:1
 .toast.error .toast-icon,.note.error .note-ic{color:var(--bad)}
 .toast.warning .toast-icon,.note.warning .note-ic{color:var(--warn)}
 .toast.info .toast-icon,.note.info .note-ic{color:var(--mute)}
-.toast-msg{min-width:0;overflow-wrap:anywhere;padding-block:4px;line-height:1.5}
+.toast-msg{flex:1;text-align:center;min-width:0;overflow-wrap:anywhere;padding-block:4px;line-height:1.5}
+body:has(#toast-container .toast) #top .seg{visibility:hidden}
 .toast-actions{display:flex;gap:2px;flex:none}
 .toast-action{height:26px;padding:0 10px;border-radius:999px;color:var(--acc-ink);font-weight:700;font-size:13px;white-space:nowrap}
 .toast-action:hover{background:var(--acc-soft)}
-.toast:not(:has(.toast-actions)){padding-inline-end:14px}
-.note{position:fixed;z-index:70;display:inline-flex;align-items:center;gap:5px;max-width:min(300px,calc(100vw - 16px));padding:3px 10px;border-radius:999px;background:var(--surface);color:var(--ink);border:1px solid var(--line-2);box-shadow:var(--sh-2);font-size:12.5px;line-height:1.5;pointer-events:none;animation:rise .16s var(--ease)}
+.toast-x{display:inline-flex;align-items:center;justify-content:center;flex:none;width:26px;height:26px;border-radius:999px;color:var(--mute)}
+.toast-x:hover{background:var(--surface-2);color:var(--ink)}
+.toast-x .i{width:13px;height:13px}
+@media (max-width:768px){#toast-container{width:calc(100vw - 24px)}.toast{width:100%}}
+.note{display:flex;align-items:center;gap:5px;margin-top:4px;font-size:12.5px;line-height:1.5;animation:rise .16s var(--ease)}
 .box-msg{display:flex;justify-content:flex-start;min-height:18px;margin-top:-14px;pointer-events:none}
-.note.note-in{position:static;box-shadow:none;border-color:transparent;background:none;padding:0 4px;animation:none}
+.note.note-in{padding:0 4px;animation:none}
 .note-ic{display:inline-flex;flex:none}
 .note-ic .i{width:14px;height:14px}
 .note-msg{min-width:0;overflow-wrap:anywhere}
 .note.note-out{opacity:0;transition:opacity .2s}
-.note-tick{padding:2px;background:none;border:0;box-shadow:none}
-.note-field{background:none;border:0;box-shadow:none;padding:0 4px;color:var(--bad);font-weight:500}
+.note-field{color:var(--bad);font-weight:500}
 .note-field.warning{color:var(--warn)}
 .fld-err{outline:2px solid var(--bad)!important;outline-offset:-1px}
 @media (prefers-reduced-motion:reduce){.toast,.note{animation:none}}

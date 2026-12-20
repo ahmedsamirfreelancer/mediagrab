@@ -14,7 +14,7 @@
   const arN = (n, one, two, few, many) => { n = +n || 0; const a = Math.abs(n) % 100; return n === 1 ? one : n === 2 ? two : (a >= 3 && a <= 10) ? `${n} ${few}` : `${n} ${many}`; };
   const { el, icon, iconBtn, toast, ask, seg, segSet, busy } = window.MGUI;
 // message beside the button that was just pressed · or on the link box (outline + one line under it)
-const toastN = (m, t, ms) => toast(m, t, ms, [], { near: true });
+const toastN = (m, t, ms) => toast(m, t, ms);
 const toastF = (m, t, ms) => toast(m, t, ms, [], { field: document.querySelector('#launcher .box') });
   const $ = (sel) => document.querySelector(sel);
   const $$ = (sel) => document.querySelectorAll(sel);
