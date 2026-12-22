@@ -59,6 +59,13 @@ jobs:
           # had 404'd and the script was swallowing the failure.
           key: mediagrab-binaries-${{ runner.os }}-2026-08b
 
+      - name: Release notes are for this version
+        # electron-builder ships build/release-notes.md as is; it once carried an old version's text.
+        shell: bash
+        run: |
+          V=$(node -p "require('./package.json').version")
+          grep -qF "$V" build/release-notes.md || { echo "::error::build/release-notes.md does not mention $V - write this version's notes first"; exit 1; }
+
       - name: RTL arrows check
         run: node scripts/check-rtl-arrows.js
 
