@@ -275,6 +275,7 @@ function manageOverlay() {
 /* ─── Rules ──────────────────────────────────────────────────────────────── */
 
 initEmbed({
+  platform: 'instagram',
   folder: q,
 
   // Buttons everywhere with a thumbnail grid (search, explore, profiles); the

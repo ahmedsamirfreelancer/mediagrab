@@ -10,6 +10,7 @@ const initEmbed = require('./preload-embed-core.js');
 function pinUrl(id) { return 'https://www.pinterest.com/pin/' + id + '/'; }
 
 initEmbed({
+  platform: 'pinterest',
   folder() {
     try { return new URLSearchParams(location.search).get('q') || ''; } catch { return ''; }
   },

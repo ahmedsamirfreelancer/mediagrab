@@ -22,6 +22,7 @@ const http = require('http');
 let cfg = { getMainWin: () => null, serverPort: 0, platforms: {} };
 let lastBase = '';                 // output dir the main window last told us
 const winPlatform = new Map();     // webContents id → platform key
+const winFolder = new Map();       // webContents id → folder its bar starts on (opened from «المحفوظات»)
 let guestSeq = 0;
 
 const ROOT = path.join(__dirname, '..');
@@ -89,7 +90,7 @@ function flushSession(partition) {
   try { const ses = session.fromPartition(partition); ses.flushStorageData(); ses.cookies.flushStore(); } catch {}
 }
 
-function createWindow(key, p, url, { guest = false } = {}) {
+function createWindow(key, p, url, { guest = false, folder = '' } = {}) {
   const win = new BrowserWindow({
     icon: require('path').join(__dirname, '..', 'server', 'public', process.platform === 'win32' ? 'icon.ico' : 'icon.png'),
     width: p.width || 1200,
@@ -114,8 +115,9 @@ function createWindow(key, p, url, { guest = false } = {}) {
 
   const id = win.webContents.id;
   winPlatform.set(id, key);
+  if (folder) winFolder.set(id, folder);
   if (!guest && p.partition) keepSessionCookies(p.partition);
-  win.on('closed', () => { winPlatform.delete(id); if (!guest && p.partition) flushSession(p.partition); });
+  win.on('closed', () => { winPlatform.delete(id); winFolder.delete(id); if (!guest && p.partition) flushSession(p.partition); });
 
   // A preload that throws leaves a window with no toolbar and no clue why,
   // which reads as "the download buttons disappeared".
@@ -135,7 +137,7 @@ function createWindow(key, p, url, { guest = false } = {}) {
     let host = '';
     try { host = new URL(u).hostname; } catch {}
     const ours = (p.hosts || []).some((h) => host === h || host.endsWith('.' + h));
-    if (ours) setImmediate(() => createWindow(key, p, u, { guest }));
+    if (ours) setImmediate(() => createWindow(key, p, u, { guest, folder }));
     else shell.openExternal(u).catch(() => {});
     return { action: 'deny' };
   });
@@ -164,7 +166,7 @@ async function openEmbed(key, opts = {}) {
   const url = opts.url
     ? String(opts.url)
     : (opts.query ? p.search(opts.query) : p.home());
-  createWindow(key, p, url);
+  createWindow(key, p, url, { folder: String(opts.folder || '') });
   return { success: true };
 }
 
@@ -187,6 +189,7 @@ function registerEmbeds(options) {
   });
 
   ipcMain.handle('embed:baseDir', () => lastBase);
+  ipcMain.handle('embed:startFolder', (evt) => winFolder.get(evt.sender.id) || '');
   ipcMain.handle('embed:setBaseDir', (_evt, base) => { lastBase = base || lastBase || ''; return true; });
 
   // Badge the posts this user already downloaded (still re-downloadable).
@@ -232,6 +235,8 @@ function registerEmbeds(options) {
   });
 
   ipcMain.handle('embed:openFolder', async (_evt, folder) => openFolder(folder));
+
+  ipcMain.handle('embed:reload', (evt) => { evt.sender.reload(); });
 
   ipcMain.handle('embed:close', (evt) => {
     const win = BrowserWindow.fromWebContents(evt.sender);
@@ -311,4 +316,4 @@ async function openFolder(folder) {
   }
 }
 
-module.exports = { registerEmbeds, openEmbed };
+module.exports = { registerEmbeds, openEmbed, platformOf, baseDir: () => lastBase };

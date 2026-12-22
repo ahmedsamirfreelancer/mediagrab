@@ -11,9 +11,10 @@
 const { ipcRenderer, webFrame } = require('electron');
 const bar = require('./embed/bar.js');
 const { svgIcon } = require('./preload-icons.js');
+const initSave = require('./embed/save-ui.js');
 
 (function () {
-  const FLAG = 'mgTtAd';
+  const save = initSave({ platform: 'tiktokads', folder: () => folder() });
   const done = new Set();
 
   function hash(s) { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return Math.abs(h).toString(36); }
@@ -74,7 +75,7 @@ const { svgIcon } = require('./preload-icons.js');
   }
 
   // find(): returns the element whose box the button hugs; onClick(dl) does the download.
-  function pin(id, find, onClick) {
+  function pin(id, find, onClick, readSave) {
     let e = bars.get(id);
     if (!e) {
       const el = document.createElement('div');
@@ -84,6 +85,7 @@ const { svgIcon } = require('./preload-icons.js');
       styleDl(dl, done.has(id));
       dl.addEventListener('click', (ev) => { ev.preventDefault(); ev.stopPropagation(); onClick(dl); }, true);
       el.appendChild(dl);
+      if (readSave) { const s = save.tile('video:' + id, readSave); s.style.cssText = 'position:static;flex:none;margin-inline-start:6px;'; el.appendChild(s); }
       ensureLayer().appendChild(el);
       e = { el, dl, find, anchor: null, seen: gen };
       bars.set(id, e);
@@ -107,7 +109,7 @@ const { svgIcon } = require('./preload-icons.js');
     if (layer) layer.style.display = modalOpen() ? 'none' : '';
     const uz = unzoom();
     for (const [id, e] of bars) {
-      if (e.dl.style.zoom !== uz) e.dl.style.zoom = uz;
+      if (e.dl.style.zoom !== uz) for (const c of e.el.children) c.style.zoom = uz;
       if (!e.anchor || !e.anchor.isConnected) { try { e.anchor = e.find(); } catch (x) { e.anchor = null; } }
       const r = e.anchor && e.anchor.getBoundingClientRect();
       const top = barH();
@@ -115,7 +117,7 @@ const { svgIcon } = require('./preload-icons.js');
       e.el.style.display = 'flex';
       e.el.style.left = Math.round(r.left + 8) + 'px';
       e.el.style.top = Math.round(r.top + 8) + 'px';
-      e.el.style.width = Math.min(120, Math.max(80, r.width - 16)) + 'px';
+      e.el.style.width = Math.min(120, Math.max(80, r.width - 16)) + (e.el.children.length > 1 ? 36 : 0) + 'px';
     }
   }
   function schedule() { if (!raf) raf = requestAnimationFrame(reposition); }
@@ -187,7 +189,12 @@ const { svgIcon } = require('./preload-icons.js');
     pin(id, () => {
       for (const d of card.querySelectorAll('div')) { const r = d.getBoundingClientRect(); if (r.width > 100 && r.height > 150) return d; }
       return a;
-    }, (dl) => downloadAd(id, a.href, dl));
+    }, (dl) => downloadAd(id, a.href, dl), () => {
+      const bg = [...card.querySelectorAll('*')].map((e) => /^url\("(https:[^"]+)/.exec(getComputedStyle(e).backgroundImage)).find(Boolean);
+      const img = card.querySelector('img');
+      const about = (card.innerText || '').split('\n').map((t) => t.trim()).filter(Boolean).slice(0, 2).filter((t) => !/^\d/.test(t)).join(' · ');
+      return { type: 'video', key: id, url: a.href.split(/[?#]/)[0], name: about, author: '', thumbs: [(bg && bg[1]) || '', (img && (img.currentSrc || img.src)) || ''] };
+    });
   }
 
   // ── The same toolbar as every other site window ──────────────────────────
@@ -228,6 +235,7 @@ const { svgIcon } = require('./preload-icons.js');
       onClose: () => ipcRenderer.invoke('embed:close').catch(() => {}),
     });
     document.body.appendChild(el);
+    save.startFolder();
     const theme = () => ipcRenderer.invoke('embed:theme').then((t) => bar.setDark(t === 'dark')).catch(() => {});
     theme(); setInterval(theme, 4000);
     ipcRenderer.invoke('embed:baseDir').then((b) => { baseDir = b || ''; bar.setPath([baseDir, folder()].filter(Boolean).join('\\')); }).catch(() => {});

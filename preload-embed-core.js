@@ -13,6 +13,7 @@
  * where its posts are, and what the currently open post is:
  *
  *   require('./preload-embed-core.js')({
+ *     platform: 'tiktok',
  *     folder:  () => 'default folder name',
  *     listing: () => true,                  // buttons belong on this page
  *     cards:   () => [{ el, id, url, kind }],
@@ -25,6 +26,9 @@
 const { ipcRenderer } = require('electron');
 const { setLabel, getLabel } = require('./preload-icons.js');
 const bar = require('./embed/bar.js');
+const initSave = require('./embed/save-ui.js');
+const saveMeta = require('./embed/save-meta.js');
+const { accountOf } = require('./embed/saved-links.js');
 
 const BTN_CLASS = 'mg-dl-btn';
 const BTN_LABEL = '⬇ نزّل';
@@ -49,6 +53,7 @@ module.exports = function initEmbed(rules) {
   try { defaultFolder = R.folder() || ''; } catch {}
   let downloaded = new Set();
   let baseDir = '';
+  const save = initSave({ platform: R.platform, folder: currentFolder });
 
   /* ── small helpers ────────────────────────────────────────────────── */
 
@@ -177,6 +182,8 @@ module.exports = function initEmbed(rules) {
     cb.addEventListener('click', (e) => e.stopPropagation(), true);
     cb.addEventListener('change', updateSelCount);
     el.appendChild(cb);
+
+    el.appendChild(save.tile('video:' + id, () => saveMeta.tile(R.platform, card, accountOf(R.platform, location.href))));
 
     try { R.decorate(card); } catch {}
   }
@@ -516,6 +523,7 @@ module.exports = function initEmbed(rules) {
       onOpenFolder: () => ipcRenderer.invoke('embed:openFolder', currentFolder()),
       main: runMain,
       onSelect,
+      save: save.button(),
       onStop: stopAll,
       extras,
       menu: [{ icon: 'reset', label: 'شيل علامات «اتنزّل»', onClick: resetMarks }],
@@ -528,6 +536,14 @@ module.exports = function initEmbed(rules) {
     pushPageDown();
     setTimeout(pushPageDown, 400);
     ipcRenderer.invoke('embed:baseDir').then((b) => { baseDir = b || ''; syncChip(); }).catch(() => {});
+    save.startFolder();
+  }
+
+  // What «احفظ» means right now: the open post, else the account whose page this is.
+  function saveTarget(open) {
+    if (open && open.url) return { id: 'video:' + open.id, read: () => saveMeta.open(R.platform, open) };
+    const a = accountOf(R.platform, location.href);
+    return a ? { id: 'account:' + a.key, read: () => saveMeta.account(R.platform, a) } : null;
   }
 
   function syncChip() {
@@ -543,6 +559,8 @@ module.exports = function initEmbed(rules) {
       injectStyle();
       injectToolbar();
       pushPageDown();
+      // No net: the site never came, only the browser's empty page.
+      if (location.protocol === 'chrome-error:') return bar.note('الصفحة مافتحتش، اتأكد من النت.', { icon: 'reset', label: 'جرّب تاني', onClick: () => ipcRenderer.invoke('embed:reload').catch(() => {}) });
       let listing = false;
       try { listing = !!R.listing(); } catch {}
       // Off a listing page every grid button is hidden, so none of them can
@@ -552,6 +570,7 @@ module.exports = function initEmbed(rules) {
       try { open = R.current(); } catch {}
       if (listing) { for (const card of (R.cards() || [])) attach(card); }
       refreshMain(); // after attaching, so the count matches what's on the page
+      save.page(saveTarget(open));
       if (R.rescue) updateRescue(listing);
       if (R.autoScroll) asSync(listing);
       R.onTick();
@@ -564,7 +583,7 @@ module.exports = function initEmbed(rules) {
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', tick);
-  else tick();
+  else setTimeout(tick); // after the site's own rules file has finished loading
   // Platforms load lazily on scroll, so keep sweeping for new posts.
   setInterval(tick, R.scanMs);
   refreshMarks();

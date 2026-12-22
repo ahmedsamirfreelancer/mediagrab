@@ -2,7 +2,8 @@ const { app, BrowserWindow, dialog, shell, Menu, ipcMain, session } = require('e
 const path = require('path');
 const fs = require('fs');
 const { fork } = require('child_process');
-const { registerEmbeds, openEmbed } = require('./embed/windows');
+const { registerEmbeds, openEmbed, platformOf, baseDir } = require('./embed/windows');
+const { registerSaved } = require('./embed/saved');
 const { openInChrome } = require('./embed/chrome');
 const { searchByImage } = require('./embed/lens');
 
@@ -622,7 +623,7 @@ async function autoPullTiktokCookiesFromBrowser() {
 // before the search window opens, so the user never has to click "login".
 let ttAutoPullDone = false;
 async function ensureTiktokLoggedInAuto() {
-  if (ttAutoPullDone) return;
+  if (ttAutoPullDone || process.env.MEDIAGRAB_USERDATA) return; // an isolated test run never borrows the browser's login
   ttAutoPullDone = true;
   try {
     if (await isTiktokLoggedIn()) return;
@@ -836,6 +837,8 @@ registerEmbeds({
   serverPort: SERVER_PORT,
   platforms: EMBED_PLATFORMS,
 });
+
+registerSaved({ getMainWin: () => mainWin, senderPlatform: platformOf, base: baseDir });
 
 /* ─── Facebook Ad Library (the "spy tool" surface) ─────────────────────────── */
 
@@ -1338,7 +1341,8 @@ function pushProduct() {
 }
 ipcMain.handle('product:pending', () => { const p = pendingProduct; pendingProduct = null; return p; });
 try {
-  if (process.defaultApp && process.argv[1]) app.setAsDefaultProtocolClient('mediagrab', process.execPath, [path.resolve(process.argv[1])]);
+  if (process.env.MEDIAGRAB_USERDATA) { /* a test run must not take over mediagrab:// */ }
+  else if (process.defaultApp && process.argv[1]) app.setAsDefaultProtocolClient('mediagrab', process.execPath, [path.resolve(process.argv[1])]);
   else app.setAsDefaultProtocolClient('mediagrab');
 } catch {}
 app.on('open-url', (e, url) => { e.preventDefault(); handleProductUrl(url); });
@@ -1377,7 +1381,7 @@ app.whenReady().then(async () => {
   Menu.setApplicationMenu(IS_MAC ? buildMacMenu() : null);
 
   // Auto-start with Windows (production builds only).
-  if (app.isPackaged) {
+  if (app.isPackaged && !process.env.MEDIAGRAB_USERDATA) {
     try {
       app.setLoginItemSettings(IS_MAC
         // macOS: omit `path`. process.execPath is the executable INSIDE the

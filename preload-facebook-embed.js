@@ -18,6 +18,7 @@ function fbVideo(a) {
 }
 
 initEmbed({
+  platform: 'facebook',
   folder() {
     try { return new URLSearchParams(location.search).get('query') || ''; } catch { return ''; }
   },

@@ -403,6 +403,7 @@ app.use((req, res, next) => {
 });
 app.use(express.json({ limit: '1mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
+app.use('/saved-thumbs', express.static(path.join(SAVED_DIR, 'thumbs')));
 
 // Simple in-memory rate limiter
 const rateBuckets = new Map(); // ip -> { count, reset }

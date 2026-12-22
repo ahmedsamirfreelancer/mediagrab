@@ -20,6 +20,8 @@
 const { ipcRenderer, webFrame } = require('electron');
 const { setLabel, svgIcon } = require('./preload-icons.js');
 const bar = require('./embed/bar.js');
+const initSave = require('./embed/save-ui.js');
+const { accountOf } = require('./embed/saved-links.js');
 
 (function () {
   const CARD_FLAG = 'mgAdCard';        // dataset flag marking a processed card
@@ -28,6 +30,7 @@ const bar = require('./embed/bar.js');
   let defaultFolder = '';
   let baseDir = '';
   let downloadedSet = new Set();
+  const save = initSave({ platform: 'adlibrary', folder: currentFolder });
 
   /* ── small helpers ─────────────────────────────────────────────────────── */
 
@@ -385,6 +388,12 @@ const bar = require('./embed/bar.js');
     const spacer = document.createElement('span');
     spacer.style.cssText = 'flex:1 1 auto;';
     bar.appendChild(spacer);
+    const sv = save.tile('video:' + id, () => {
+      const d = data(), v = card.querySelector('video');
+      return { type: 'video', key: id, url: adPermalink(id), name: d.text, author: (d.advertiser && d.advertiser.name) || '', thumbs: [(v && v.poster) || '', pickImageSrc(card)] };
+    });
+    sv.classList.add('mg-ic');
+    bar.appendChild(sv);
     bar.appendChild(iconBtn('clipboard', 'انسخ نص الإعلان', () => {
       if (copyText(data().text)) { toast('اتنسخ نص الإعلان'); return true; }
       toast('مفيش نص', '#b91c1c'); return false;
@@ -518,6 +527,7 @@ const bar = require('./embed/bar.js');
       '.mg-card-bar .mg-ic svg{margin:0 !important;vertical-align:0 !important;}' +
       '.mg-card-bar .mg-ic:hover{background:#f0f2f5;color:#1c1e21;}' +
       '.mg-card-bar .mg-ic.mg-ok{color:#087269;background:#e2f2ef;}' +
+      '.mg-card-bar .mg-save-btn.mg-ic{position:static;box-shadow:none;}.mg-card-bar .mg-save-btn.mg-saved{color:#087269;background:#e2f2ef;}' +
       '.mg-card-bar .mg-card-dl svg{margin:0 0 0 6px !important;vertical-align:0 !important;}';
     (document.head || document.documentElement).appendChild(s);
   }
@@ -536,6 +546,7 @@ const bar = require('./embed/bar.js');
         for (const cb of document.querySelectorAll('.mg-card-sel')) { cb.style.display = on ? 'block' : 'none'; if (!on) cb.checked = false; }
         updateSelCount();
       },
+      save: save.button(),
       menu: [
         { icon: 'reset', label: 'شيل علامات «اتنزّل»', onClick: resetMarks },
         { icon: 'stop', label: 'وقّف التحميلات', onClick: async () => {
@@ -546,6 +557,7 @@ const bar = require('./embed/bar.js');
       onClose: () => ipcRenderer.invoke('embed:close').catch(() => {}),
     });
     (document.body || document.documentElement).appendChild(el);
+    save.startFolder();
     const theme = () => ipcRenderer.invoke('embed:theme').then((t) => bar.setDark(t === 'dark')).catch(() => {});
     theme();
     setInterval(theme, 4000);
@@ -569,6 +581,13 @@ const bar = require('./embed/bar.js');
         y += el.offsetHeight;
       }
     } catch {}
+  }
+
+  // One advertiser's page: every ad on it is theirs, so the first one gives the name and the picture.
+  function pageOf(adv) {
+    const first = findCards()[0], who = first && pickAdvertiser(first.card);
+    const pic = first && [...first.card.querySelectorAll('img')].find((i) => i.clientWidth >= 24 && i.clientWidth <= 60 && Math.abs(i.clientWidth - i.clientHeight) < 3);
+    return Object.assign({ type: 'account', name: (who && who.name) || '', thumbs: [(pic && pic.src) || ''] }, adv);
   }
 
   /* ── tick loop ─────────────────────────────────────────────────────────── */
@@ -607,6 +626,8 @@ const bar = require('./embed/bar.js');
       document.querySelectorAll('.mg-card-bar').forEach((b) => { if (!live.has(b.getAttribute('data-adid'))) b.remove(); });
       for (const { id, card } of found) injectCardOverlay(id, card);
       updateSelCount();
+      const adv = accountOf('adlibrary', location.href);
+      save.page(adv && { id: 'account:' + adv.key, read: () => pageOf(adv) });
     } catch (e) {
       if (!tick.reported) { tick.reported = true; console.error('[MediaGrab] adlib tick failed:', e && (e.stack || e.message)); }
     }

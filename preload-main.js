@@ -21,6 +21,12 @@ contextBridge.exposeInMainWorld('electronAPI', {
     setBaseDir: (base) => ipcRenderer.invoke('embed:setBaseDir', base),
   },
 
+  // «المحفوظات»: accounts and videos kept under a product name.
+  saved: {
+    call: (name, ...args) => ipcRenderer.invoke('saved:' + name, ...args),
+    onChange: (cb) => ipcRenderer.on('saved:changed', () => cb()),
+  },
+
   // Per-platform logins. The popup can log you in by itself, but these give
   // the UI the current state (and a way out).
   instagram: {

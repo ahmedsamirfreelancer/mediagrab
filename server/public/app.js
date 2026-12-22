@@ -513,15 +513,21 @@ const toastF = (m, t, ms) => toast(m, t, ms, [], { field: document.querySelector
   }
 
   // ─── Views ──────────────────────────────────────────
+  const TAB = { home: 'home-btn', ads: 'adlib-menu-btn', saved: 'saved-menu-btn' };
+  // «المحفوظات» also opens one product: #saved/<id>
+  const viewInUrl = () => (location.hash === '#ads' ? 'ads' : /^#saved(\/|$)/.test(location.hash) && window.MGSaved.ready ? 'saved' : 'home');
   function showView(v, fromHistory) {
-    const ads = v === 'ads';
-    $('#launcher').classList.toggle('hidden', ads);
+    const ads = v === 'ads', saved = v === 'saved';
+    $('#launcher').classList.toggle('hidden', ads || saved);
     $('#adlib-section').classList.toggle('hidden', !ads);
-    for (const id of ['queue-section', 'yt-results']) $('#' + id).classList.toggle('off', ads);
-    segSet($('.top .seg'), (b) => b.id === (ads ? 'adlib-menu-btn' : 'home-btn'));
+    $('#saved-section').classList.toggle('hidden', !saved);
+    dom.page.classList.toggle('wide', saved);
+    for (const id of ['queue-section', 'yt-results']) $('#' + id).classList.toggle('off', ads || saved);
+    segSet($('.top .seg'), (b) => b.id === TAB[v]);
     $$('.top .seg button').forEach((b) => b.setAttribute('aria-selected', String(b.classList.contains('on'))));
     // the view lives in the URL and the back button steps between views (DETAILS-STANDARD §2)
-    try { const want = ads ? '#ads' : ''; if ((location.hash || '') !== want && !fromHistory) history.pushState(null, '', want || location.pathname + location.search); } catch (e) { console.warn('[ui] history', e); }
+    try { const want = ads ? '#ads' : saved ? '#saved' : ''; if ((location.hash || '') !== want && !fromHistory) history.pushState(null, '', want || location.pathname + location.search); } catch (e) { console.warn('[ui] history', e); }
+    if (saved) return window.MGSaved.show();
     (ads ? $('#ads-query') : dom.mainInput).focus();
   }
 
@@ -1014,7 +1020,7 @@ const toastF = (m, t, ms) => toast(m, t, ms, [], { field: document.querySelector
   // ─── Events ─────────────────────────────────────────
   function initEvents() {
     $$('.site').forEach((b) => b.addEventListener('click', () => onSite(b.dataset.platform)));
-    seg($('.top .seg'), (b) => showView(b.id === 'adlib-menu-btn' ? 'ads' : 'home'));
+    seg($('.top .seg'), (b) => showView(Object.keys(TAB).find((v) => TAB[v] === b.id)));
     dom.goBtn.addEventListener('click', go);
     dom.mainInput.addEventListener('input', updateGoButton);
     dom.mainInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); go(); } });
@@ -1091,13 +1097,14 @@ const toastF = (m, t, ms) => toast(m, t, ms, [], { field: document.querySelector
     bindProduct();
     bindUpdates();
     window.MGAds.init({ base: currentBase });
+    window.MGSaved.init({ base: currentBase, sites: PLATFORMS, count: arN });
     let p = 'tiktok';
     try { p = new URLSearchParams(location.search).get('p') || localStorage.getItem(PLATFORM_KEY) || 'tiktok'; } catch (e) { console.warn('[ui] storage', e); }
     selectPlatform(PLATFORMS[p] ? p : 'tiktok');
     updateFolderUI();
     updateQueueCount();
-    if (location.hash === '#ads') showView('ads', true); else dom.mainInput.focus();
-    window.addEventListener('popstate', () => showView(location.hash === '#ads' ? 'ads' : 'home', true));
+    if (viewInUrl() !== 'home') showView(viewInUrl(), true); else dom.mainInput.focus();
+    window.addEventListener('popstate', () => showView(viewInUrl(), true));
     setTimeout(checkInterrupted, 1500);
   }
 

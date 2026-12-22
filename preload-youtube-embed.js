@@ -24,6 +24,7 @@ function onPlayer() {
 }
 
 initEmbed({
+  platform: 'youtube',
   folder() {
     try { return new URLSearchParams(location.search).get('search_query') || ''; } catch { return ''; }
   },

@@ -29,7 +29,7 @@ const CSS = [
   '.mgbar .mgb-grp{display:flex;align-items:center;gap:4px;min-width:0;}',
   '.mgbar .mgb-end{justify-self:end;}',
   '.mgbar button{cursor:pointer;border:0;outline:none;background:transparent;color:inherit;margin:0;transition:background-color .15s,color .15s,opacity .15s;}',
-  '.mgbar button:focus-visible{box-shadow:0 0 0 3px var(--ring);}',
+  '.mgbar button:focus-visible{outline:none!important;box-shadow:0 0 0 3px var(--ring);}',
   '.mgbar .mgb-mark{width:28px;height:28px;border-radius:8px;flex:none;display:grid;place-items:center;background:var(--brand);color:var(--onbrand);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12);margin-inline-end:2px;}',
   '.mgbar .mgb-chip{display:flex;align-items:center;gap:6px;height:34px;max-width:100%;min-width:0;padding:0 10px;border-radius:999px;color:var(--ink2);}',
   '.mgbar .mgb-chip:hover,.mgbar .mgb-chip.on{background:var(--hov);color:var(--ink);}',
@@ -174,6 +174,7 @@ function toggle(p) {
  * o.onOpenFolder  () => void
  * o.main          () => void (the one big button)
  * o.onSelect      (on) => void; omit to hide «تحديد»
+ * o.save          HTMLElement, the «احفظ» button (embed/save-ui.js)
  * o.extras        [HTMLElement] site-specific buttons (left group)
  * o.menu          [{icon, label, onClick}] items under ⋯
  * o.onStop        () => void (shown while downloading)
@@ -234,6 +235,7 @@ function build(o) {
     sel.id = 'mg-seltoggle';
     mid.appendChild(sel);
   }
+  if (o.save) mid.appendChild(o.save);
   const cnt = node('span', 'mgb-cnt');
   cnt.id = 'mg-cnt';
   cnt.style.display = 'none';
@@ -273,6 +275,10 @@ function build(o) {
   note.appendChild(node('span'));
   el.appendChild(note);
   document.addEventListener('click', () => closePops(), true);
+  // While a site shows a dialog of its own (TikTok's captcha, a sign-up box) it marks everything
+  // beside it `inert`, and our bar would stop answering.
+  const awake = () => { for (const a of ['inert', 'aria-hidden']) if (el.hasAttribute(a)) el.removeAttribute(a); };
+  new MutationObserver(awake).observe(el, { attributes: true, attributeFilter: ['inert', 'aria-hidden'] });
   return el;
 }
 

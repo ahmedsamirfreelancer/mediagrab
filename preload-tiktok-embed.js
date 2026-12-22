@@ -15,6 +15,7 @@ const POST = /\/@([^/]+)\/(video|photo)\/(\d+)/;
 function postUrl(m) { return 'https://www.tiktok.com/@' + m[1] + '/' + m[2] + '/' + m[3]; }
 
 initEmbed({
+  platform: 'tiktok',
   // Default folder = the search query, so a search's videos group together.
   folder() {
     try { return new URLSearchParams(location.search).get('q') || ''; } catch { return ''; }
