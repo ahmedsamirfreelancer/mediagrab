@@ -16,10 +16,10 @@
   const site = (key) => ADS[key] || { name: (cfg.sites[key] || {}).name || key, icon: key };
   const pidInUrl = () => (location.hash.match(/^#saved\/([\w-]+)/) || [])[1] || '';
   const day = (t) => new Date(t).toLocaleDateString('en-GB');
-  const nAcc = (n) => cfg.count(n, 'حساب واحد', 'حسابين', 'حسابات', 'حساب');
+  const nAcc = (n) => cfg.count(n, 'قناة واحدة', 'قناتين', 'قنوات', 'قناة');
   const nVid = (n) => cfg.count(n, 'فيديو واحد', 'فيديوهين', 'فيديوهات', 'فيديو');
   const counts = (p) => [p.accounts && nAcc(p.accounts), p.videos && nVid(p.videos)].filter(Boolean).join(' · ') || 'فاضي';
-  const nameOf = (it) => it.name || it.handle || it.author || (it.type === 'account' ? 'حساب' : 'فيديو');
+  const nameOf = (it) => it.name || it.handle || it.author || (it.type === 'account' ? 'قناة' : 'فيديو');
 
   async function call(name, ...a) {
     try { return await api.call(name, ...a); } catch (e) { console.warn('[saved]', name, e); return { ok: false }; }
@@ -273,7 +273,7 @@
     const f = fold(query);
     body.textContent = '';
     if (!data.products.length) {
-      body.appendChild(empty('لسه مفيش محفوظات', 'افتح أي موقع، ولما حساب أو فيديو يعجبك دوس «احفظ» واختار المنتج. هتلاقيه هنا تحت اسم المنتج.', 'افتح تيك توك',
+      body.appendChild(empty('لسه مفيش محفوظات', 'افتح أي موقع، ولما قناة تعجبك دوس «احفظ القناة» واختار المنتج. هتلاقيها هنا تحت اسم المنتج.', 'افتح تيك توك',
         (b) => { window.MGUI.busy(b); window.electronAPI.embed.open('tiktok', { base: cfg.base() }); }));
       return;
     }
@@ -291,9 +291,9 @@
     }
     const prods = data.products.filter((p) => hit(p.name)), acc = found.filter(([it]) => it.type === 'account'), vid = found.filter(([it]) => it.type === 'video');
     if (prods.length) body.appendChild(group('منتجات', 'sv-cards', prods.map(productCard)));
-    if (acc.length) body.appendChild(group('حسابات', 'sv-rows', acc.map(([it, p]) => accountRow(it, p, true))));
+    if (acc.length) body.appendChild(group('قنوات', 'sv-rows', acc.map(([it, p]) => accountRow(it, p, true))));
     if (vid.length) body.appendChild(group('فيديوهات', 'sv-vids', vid.map(([it, p]) => videoCard(it, p, true))));
-    if (!body.firstChild) body.appendChild(empty('مفيش حاجة بالاسم ده', 'جرّب اسم المنتج أو الحساب أو كلمة من الملاحظة.'));
+    if (!body.firstChild) body.appendChild(empty('مفيش حاجة بالاسم ده', 'جرّب اسم المنتج أو القناة أو كلمة من الملاحظة.'));
   }
 
   function drawProduct(p) {
@@ -311,7 +311,7 @@
     root.appendChild(head);
     const mine = data.items.filter((it) => it.links[p.id]).sort((a, b) => b.links[p.id].at - a.links[p.id].at);
     const acc = mine.filter((it) => it.type === 'account'), vid = mine.filter((it) => it.type === 'video');
-    if (acc.length) root.appendChild(group('الحسابات', 'sv-rows', acc.map((it) => accountRow(it, p))));
+    if (acc.length) root.appendChild(group('القنوات', 'sv-rows', acc.map((it) => accountRow(it, p))));
     if (vid.length) root.appendChild(group('الفيديوهات', 'sv-vids', vid.map((it) => videoCard(it, p))));
     if (!mine.length) root.appendChild(empty('المنتج ده فاضي', 'من شباك أي موقع دوس «احفظ» واختاره من القايمة.'));
   }
@@ -324,7 +324,7 @@
     root.append(head, body);
     if (data.products.length) {
       const box = el('label', 'sv-search'), input = el('input'), act = el('div', 'sv-act');
-      input.id = 'saved-q'; input.type = 'text'; input.value = query; input.placeholder = 'دوّر على منتج أو حساب أو فيديو'; input.spellcheck = false; input.autocomplete = 'off';
+      input.id = 'saved-q'; input.type = 'text'; input.value = query; input.placeholder = 'دوّر على منتج أو قناة'; input.spellcheck = false; input.autocomplete = 'off';
       input.setAttribute('aria-label', input.placeholder);
       input.addEventListener('input', () => { query = input.value; drawList(body); });
       box.append(icon('search'), input);

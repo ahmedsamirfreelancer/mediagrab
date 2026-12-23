@@ -183,7 +183,10 @@ module.exports = function initEmbed(rules) {
     cb.addEventListener('change', updateSelCount);
     el.appendChild(cb);
 
-    el.appendChild(save.tile('video:' + id, () => saveMeta.tile(R.platform, card, accountOf(R.platform, location.href))));
+    // What gets kept is the CHANNEL behind the post, not the post (Ahmed 23/12).
+    // On that channel's own page the button on the bar says it once for all.
+    const owner = accountOf(R.platform, location.href) ? null : saveMeta.tileOwner(R.platform, card);
+    if (owner) el.appendChild(save.tile('account:' + owner.key, () => saveMeta.readTileOwner(R.platform, card, owner)));
 
     try { R.decorate(card); } catch {}
   }
@@ -539,9 +542,12 @@ module.exports = function initEmbed(rules) {
     save.startFolder();
   }
 
-  // What «احفظ» means right now: the open post, else the account whose page this is.
+  // «احفظ القناة»: the channel of the open post, else the one whose page this is.
   function saveTarget(open) {
-    if (open && open.url) return { id: 'video:' + open.id, read: () => saveMeta.open(R.platform, open) };
+    if (open && open.url) {
+      const o = saveMeta.openOwner(R.platform, open);
+      return o ? { id: 'account:' + o.key, read: () => saveMeta.readOpenOwner(R.platform, o) } : null;
+    }
     const a = accountOf(R.platform, location.href);
     return a ? { id: 'account:' + a.key, read: () => saveMeta.account(R.platform, a) } : null;
   }
@@ -566,6 +572,7 @@ module.exports = function initEmbed(rules) {
       // Off a listing page every grid button is hidden, so none of them can
       // bleed over an opened post.
       document.documentElement.classList.toggle('mg-hide-btns', !listing);
+      document.documentElement.classList.toggle('mg-own-page', !!accountOf(R.platform, location.href));
       let open = null;
       try { open = R.current(); } catch {}
       if (listing) { for (const card of (R.cards() || [])) attach(card); }

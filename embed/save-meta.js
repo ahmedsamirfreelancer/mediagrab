@@ -5,6 +5,8 @@
  * effort by design: the link is what matters, so anything missing stays empty.
  */
 
+const { accountOf } = require('./saved-links.js');
+
 const q = (sel, root) => { try { return (root || document).querySelector(sel); } catch { return null; } };
 const text = (n) => ((n && (n.innerText || n.textContent)) || '').replace(/\s+/g, ' ').trim();
 const imgSrc = (n) => {
@@ -46,34 +48,50 @@ function account(platform, a) {
 }
 
 const authorIn = (url) => { const m = String(url).match(/tiktok\.com\/(@[^/?]+)/); return m ? m[1] : ''; };
-const ytThumb = (platform, key) => (platform === 'youtube' ? ['https://i.ytimg.com/vi/' + key + '/hqdefault.jpg'] : []);
-// TikTok: «caption created by CoolFinds with X's original sound»
-const caption = (alt) => String(alt || '').replace(/\s+created by .+ with .+$/i, '').trim();
-
-/** A tile in a grid. `owner` = the account whose page this is, if it is one. */
-function tile(platform, card, owner) {
-  const box = card.el.closest('ytd-rich-item-renderer,ytd-video-renderer,ytd-grid-video-renderer,yt-lockup-view-model,ytm-shorts-lockup-view-model') || card.el;
-  const img = q('img', card.el);
-  const name = platform === 'youtube' ? text(q('#video-title, h3', box)) : caption(img && img.alt);
-  const author = authorIn(card.url) || (platform === 'youtube' ? text(q('ytd-channel-name a, #channel-name', box) || q('a[href^="/@"]:not(:empty)', box)) : '') || (owner && owner.handle) || '';
-  return { type: 'video', key: String(card.id), url: card.url, name, author, thumbs: [imgSrc(img), ...ytThumb(platform, card.id)] };
+/* Whose post is this? The link to its owner's page, near a tile or in the open post. */
+function profileLink(platform, href) {
+  try {
+    const u = new URL(href, location.origin);
+    return accountOf(platform, u.href);
+  } catch { return null; }
 }
-
-/** The one post that is open. */
-function open(platform, cur) {
-  let name = '', author = authorIn(cur.url);
-  if (platform === 'youtube') {
-    name = text(q('ytd-watch-metadata h1')) || title().replace(/ - YouTube$/, '');
-    author = text(q('ytd-watch-metadata ytd-channel-name a')) || text(q('ytd-reel-video-renderer[is-active] ytd-channel-name a'));
-  } else if (platform === 'tiktok') {
-    name = text(q('[data-e2e="browse-video-desc"], [data-e2e="video-desc"]')) || title().replace(/\s*\|\s*TikTok$/, '');
-  } else {
-    name = title().replace(/\s*[|\-–•]\s*(Facebook|Instagram|Pinterest).*$/i, '');
-    if (platform === 'instagram') { const a = q('article header a[href^="/"], main header a[href^="/"]'); if (a) author = '@' + a.getAttribute('href').split('/')[1]; }
+function near(el, platform, want) {
+  const name = [], thumbs = [];
+  for (let box = el, i = 0; box && i < 6; box = box.parentElement, i++) {
+    // One step too far is the whole grid: somebody else's picture.
+    if (i && box.querySelectorAll('a[href*="/video/"], a[href*="/photo/"], a#thumbnail').length > 3) break;
+    for (const a of box.querySelectorAll('a[href]')) {
+      const o = profileLink(platform, a.getAttribute('href'));
+      if (!o || (want && o.key !== want.key)) continue;
+      want = want || o;
+      const t = text(a), im = imgSrc(q('img', a));
+      if (t && t.length < 80) name.push(t);
+      if (im) thumbs.push(im);
+    }
+    if (want && name.length && thumbs.length) break;
   }
-  const grid = q('a[href*="' + CSS.escape(String(cur.id)) + '"] img');
-  const video = q('video[poster]');
-  return { type: 'video', key: String(cur.id), url: cur.url, name, author, thumbs: [imgSrc(grid), (video && video.poster) || '', ...ytThumb(platform, cur.id), ogImage(cur.id)] };
+  return want ? Object.assign({ type: 'account', name: (name[0] || '').replace(/^@/, ''), thumbs }, want) : null;
 }
 
-module.exports = { account, tile, open };
+/** The account behind a tile, or null when the site does not say. */
+function tileOwner(platform, card) {
+  if (platform === 'tiktok') return accountOf('tiktok', 'https://www.tiktok.com/' + authorIn(card.url));
+  if (platform === 'youtube') { const a = near(card.el, platform); return a && { key: a.key, url: a.url, handle: a.handle }; }
+  return null;
+}
+const readTileOwner = (platform, card, o) => near(card.el, platform, o) || Object.assign({ type: 'account', name: '', thumbs: [] }, o);
+
+/** The account behind the open post, or null. */
+function openOwner(platform, cur) {
+  if (platform === 'tiktok') return accountOf('tiktok', 'https://www.tiktok.com/' + authorIn(cur.url));
+  const a = platform === 'youtube' ? q('ytd-watch-metadata ytd-channel-name a, ytd-reel-video-renderer[is-active] a[href^="/@"]')
+    : platform === 'instagram' ? q('article header a[href^="/"], main header a[href^="/"]') : null;
+  return a ? profileLink(platform, a.getAttribute('href')) : null;
+}
+function readOpenOwner(platform, o) {
+  const PIC = { tiktok: ['[data-e2e="browse-user-avatar"] img', 'a[href*="/@"] [data-e2e*="avatar"] img'], youtube: ['ytd-watch-metadata #avatar img'], instagram: ['article header img', 'main header img'] };
+  const NICK = { tiktok: '[data-e2e="browser-nickname"] span, [data-e2e="browse-nickname"]', youtube: 'ytd-watch-metadata ytd-channel-name a' };
+  return Object.assign({ type: 'account', name: text(q(NICK[platform] || 'x-none')), thumbs: (PIC[platform] || []).map((s) => imgSrc(q(s))).filter(Boolean) }, o);
+}
+
+module.exports = { account, tileOwner, readTileOwner, openOwner, readOpenOwner };

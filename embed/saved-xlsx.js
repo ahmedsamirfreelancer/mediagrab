@@ -26,7 +26,7 @@ function zip(files) {
   return Buffer.concat([...parts, cd, end]);
 }
 
-const COLS = [['المنتج', 34], ['النوع', 11], ['الاسم', 44], ['الحساب', 26], ['الموقع', 22], ['الملاحظة', 34], ['اتحفظ يوم', 14], ['اللينك', 62]];
+const COLS = [['المنتج', 34], ['النوع', 11], ['الاسم', 44], ['القناة', 26], ['الموقع', 22], ['الملاحظة', 34], ['اتحفظ يوم', 14], ['اللينك', 62]];
 const HEAD = 4; // the row the column titles sit on
 const T = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"';
 const REL = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
@@ -47,7 +47,7 @@ function savedSheet(rows) {
   const sheet = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet ${T} xmlns:r="${REL}"><sheetViews><sheetView rightToLeft="1" showGridLines="0" workbookViewId="0"><pane ySplit="${HEAD}" topLeftCell="A${HEAD + 1}" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>`
     + `<cols>${COLS.map(([, w], i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>`
     + `<row r="1" ht="34" customHeight="1">${cell('A', 1, 'MediaGrab · المحفوظات', 1)}</row>`
-    + `<row r="2" ht="22" customHeight="1">${cell('A', 2, 'حسابات', 9)}${num('B', n('حساب'), count('حساب'), 10)}${cell('C', 2, 'فيديوهات', 9)}${num('D', n('فيديو'), count('فيديو'), 10)}${cell('E', 2, 'الظاهر دلوقتي', 9)}${num('F', rows.length, count(), 10)}</row>`
+    + `<row r="2" ht="22" customHeight="1">${cell('A', 2, 'قنوات', 9)}${num('B', n('قناة'), count('قناة'), 10)}${cell('C', 2, 'فيديوهات', 9)}${num('D', n('فيديو'), count('فيديو'), 10)}${cell('E', 2, 'الظاهر دلوقتي', 9)}${num('F', rows.length, count(), 10)}</row>`
     + `<row r="${HEAD}" ht="26" customHeight="1">${COLS.map(([t], i) => cell('ABCDEFGH'[i], HEAD, t, 2)).join('')}</row>${body}</sheetData>`
     + `<autoFilter ref="A${HEAD}:H${last}"/>`
     + (rows.length ? `<hyperlinks>${rows.map((_, i) => `<hyperlink ref="H${HEAD + 1 + i}" r:id="rId${i + 1}"/>`).join('')}</hyperlinks>` : '')

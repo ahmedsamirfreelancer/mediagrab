@@ -22,6 +22,8 @@ const CSS = [
   '.mgbar .mgb-save.mg-saved{background:var(--soft);color:var(--accink);}',
   '.mgbar .mgb-save.mg-saved svg,.mg-save-btn.mg-saved svg{fill:currentColor;}',
   '.mg-save-btn{position:absolute;top:44px;left:8px;z-index:50;display:grid;place-items:center;width:30px;height:30px;padding:0;border:0;border-radius:50%;background:rgba(23,22,26,.62);color:#fff;cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:background-color .15s;}',
+  '.mg-save-btn.mg-save-chan{display:inline-flex;align-items:center;gap:5px;direction:rtl;width:auto;height:28px;padding:0 10px;border-radius:14px;font:600 12px/1 system-ui,"Segoe UI",Tahoma,sans-serif;white-space:nowrap;}',
+  'html.mg-own-page .mg-save-chan{display:none!important;}',
   '.mg-save-btn svg{margin:0!important;vertical-align:0!important;}',
   '.mg-save-btn:hover{background:rgba(23,22,26,.88);}',
   '.mg-save-btn.mg-saved{background:#087269;}',
@@ -79,11 +81,11 @@ module.exports = function initSave({ platform, folder }) {
     const on = has(id);
     btn.classList.toggle('mg-saved', on);
     btn.setAttribute('aria-pressed', String(on));
-    const what = id.startsWith('account:') ? 'الحساب' : 'الفيديو';
-    btn.dataset.mgtip = on ? 'محفوظ. دوس تنقله أو تشيله' : `احفظ ${what} ده تحت منتج`;
+    const what = id.startsWith('account:') ? 'القناة' : 'الإعلان';
+    btn.dataset.mgtip = on ? 'محفوظة. دوس تنقلها أو تشيلها' : `احفظ ${what} تحت منتج`;
     const l = btn.querySelector('.mgb-l');
-    if (l) l.textContent = on ? 'محفوظ' : 'احفظ';
-    else btn.setAttribute('aria-label', btn.dataset.mgtip);
+    if (l) l.textContent = on ? 'محفوظة' : 'احفظ القناة';
+    btn.setAttribute('aria-label', btn.dataset.mgtip);
   }
   function paintAll() {
     if (main && pageTarget) paint(main, pageTarget.id);
@@ -126,7 +128,7 @@ module.exports = function initSave({ platform, folder }) {
     el.setAttribute('aria-label', 'احفظ تحت منتج');
     const me = pick = { el, anchor, at: Date.now(), item, busy: true, naming: false, hl: 0, rows: [] };
     const head = node('div', 'mgs-head');
-    head.append(node('span', '', item.type === 'account' ? 'الحساب' : 'الفيديو'), node('b', '', item.name || item.handle || item.author || ''));
+    head.append(node('span', '', item.type === 'account' ? 'القناة' : 'الإعلان'), node('b', '', item.name || item.handle || item.author || ''));
     const input = me.input = node('input');
     input.type = 'text';
     input.maxLength = 120;
@@ -274,7 +276,7 @@ module.exports = function initSave({ platform, folder }) {
       main = node('button', 'mgb-txt mgb-save');
       main.id = 'mg-save';
       main.style.display = 'none';
-      main.append(svgIcon('bookmark', 16), node('span', 'mgb-l', 'احفظ'));
+      main.append(svgIcon('bookmark', 16), node('span', 'mgb-l', 'احفظ القناة'));
       main.addEventListener('click', () => { if (pageTarget) open(pageTarget, main); });
       return main;
     },
@@ -296,6 +298,7 @@ module.exports = function initSave({ platform, folder }) {
       const b = node('button', 'mg-save-btn');
       b.dataset.saveId = id;
       b.appendChild(svgIcon('bookmark', 16));
+      if (id.startsWith('account:')) { b.classList.add('mg-save-chan'); b.appendChild(node('span', 'mgb-l', '')); }
       paint(b, id);
       b.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); open({ id, read }, b); }, true);
       return b;

@@ -128,7 +128,7 @@ function sheetRows() {
     const mine = items.filter((it) => it.links[p.id]).sort((a, b) => (a.type === b.type ? b.links[p.id].at - a.links[p.id].at : a.type === 'account' ? -1 : 1));
     for (const it of mine) {
       rows.push({
-        product: p.name, type: it.type === 'account' ? 'حساب' : 'فيديو', name: it.name || it.handle || it.author || '', account: it.type === 'account' ? it.handle : it.author,
+        product: p.name, type: it.type === 'account' ? 'قناة' : 'فيديو', name: it.name || it.handle || it.author || '', account: it.type === 'account' ? it.handle : it.author,
         site: SITE[it.platform] || it.platform, note: it.links[p.id].note, at: it.links[p.id].at, url: it.url,
       });
     }
