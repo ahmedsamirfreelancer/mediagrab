@@ -1040,6 +1040,7 @@ const toastF = (m, t, ms) => toast(m, t, ms, [], { field: document.querySelector
     $('#settings-close').addEventListener('click', () => dom.settingsModal.classList.add('hidden'));
     dom.settingsModal.addEventListener('click', (e) => { if (e.target === dom.settingsModal) dom.settingsModal.classList.add('hidden'); });
     seg($('#quality-seg'), (b) => { state.settings.quality = b.dataset.q; saveSettings(); });
+    $('#output-dir-open').addEventListener('click', () => openDir(currentBase()));
     $('#output-dir-pick').addEventListener('click', pickBaseFolder);
     bindLogin('instagram', 'إنستجرام');
     bindLogin('facebook', 'فيسبوك');

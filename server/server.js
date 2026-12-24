@@ -368,11 +368,9 @@ function ytdlpExtraArgsForUrl(targetUrl) {
     }
   } else if (isFacebookUrl(targetUrl)) {
     const cookiesFile = path.join(dataDir, 'facebook-cookies.txt');
-    if (fs.existsSync(cookiesFile)) {
-      extra.push('--cookies', cookiesFile);
-    } else {
-      extra.push('--cookies-from-browser', INSTAGRAM_BROWSER); // same browser var
-    }
+    // No saved login => go without cookies: public videos need none, and Chrome locks its
+    // cookie database on Windows, so asking for it failed every Facebook download.
+    if (fs.existsSync(cookiesFile)) extra.push('--cookies', cookiesFile);
   }
   return extra;
 }
