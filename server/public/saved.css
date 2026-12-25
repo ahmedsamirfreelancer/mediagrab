@@ -18,6 +18,7 @@
 .sv-txt{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
 .sv-txt b{font-weight:700;font-size:15px;line-height:1.5;overflow-wrap:anywhere;unicode-bidi:plaintext;text-align:right}
 .sv-meta{font-size:13px;color:var(--mute);text-align:right;overflow-wrap:anywhere}
+.sv-meta>*{display:inline-block}
 .sv-meta>*+*::before{content:"·";margin-inline:6px;color:var(--faint);display:inline-block}
 .sv-note{font-size:13px;color:var(--ink-2);margin-top:4px;padding-inline-start:8px;border-inline-start:2px solid var(--line-2);unicode-bidi:plaintext;text-align:right;overflow-wrap:anywhere}
 
@@ -69,6 +70,10 @@
 @media (max-width:720px){
   .sv-head{flex-wrap:wrap}
   .sv-act:has(.sv-search){flex:1 1 100%}
+  .sv-act:has(.btn){flex:1 1 100%}
+  .sv-act .btn{flex:1}
+  .sv-row .sv-meta>:last-child:not(:first-child){display:block}
+  .sv-row .sv-meta>:last-child::before{display:none}
   .sv-search{flex:1;width:auto;min-width:0}
   .sv-cards{grid-template-columns:1fr 1fr;gap:10px}
   .sv-cover{height:110px}
